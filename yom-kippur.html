@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl" data-view="he">
+<html lang="ru" dir="ltr" data-view="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -89,8 +89,8 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:48px}
 
 <div class="bar">
   <div class="seg" role="group" aria-label="שפה">
-       <button data-v="ru" aria-pressed="false">Русский</button>
-	    <button data-v="he" aria-pressed="true">עברית</button>
+       <button data-v="ru" aria-pressed="true">Русский</button>
+	    <button data-v="he" aria-pressed="false">עברית</button>
     <button data-v="both" aria-pressed="false">שתיהן · Оба</button>
   </div>
   <input id="q" type="search" placeholder="חיפוש… / Поиск…" aria-label="חיפוש">
@@ -210,7 +210,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:48px}
     cnt.textContent=t?shown+(v==='both'?' תוצאות':' / 40'):'';
   }
   q.addEventListener('input',filter);
-  try{var s=localStorage.getItem('yk-view');if(s)view(s)}catch(e){}
+  view('ru');
 })();
 </script>
 </body>
