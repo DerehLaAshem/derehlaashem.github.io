@@ -72,7 +72,6 @@
   .clock-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
   .clock-btns .btn{padding:9px 20px;font-size:.95rem}
   .clock-btns .btn.active{background:var(--navy);color:#fff}
-  #halachaClock + .clock-btns{margin-top:18px}
   #clock{padding-bottom:20px}
   #steps{padding-top:30px}
 
@@ -279,30 +278,25 @@
     </div>
     <iframe id="halachaClock" src="hidush_grafika3.html?embed=1" title="Галахические часы" allow="geolocation" loading="lazy"
             style="display:block;width:100%;max-width:520px;height:520px;border:0;margin:0 auto;background:transparent"></iframe>
-    <div class="clock-btns" role="group" aria-label="Дополнительно">
-      <button type="button" class="btn ghost" data-panel="zmanim">Галахические времена</button>
-      <button type="button" class="btn ghost" data-panel="moon">Лунный месяц</button>
-    </div>
   </div>
 </section>
 <script>
   (function () {
     var f = document.getElementById('halachaClock');
-    var state = { view: 'daily', panel: 'none' };
+    var state = { view: 'daily' };
     var btns = document.querySelectorAll('#clock .clock-btns .btn');
 
     function send() {
-      if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'halacha-clock-set', view: state.view, panel: state.panel }, '*');
+      if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'halacha-clock-set', view: state.view }, '*');
       btns.forEach(function (b) {
-        var on = b.dataset.view ? b.dataset.view === state.view : b.dataset.panel === state.panel;
+        var on = b.dataset.view === state.view;
         b.classList.toggle('active', on);
         b.setAttribute('aria-pressed', on);
       });
     }
     btns.forEach(function (b) {
       b.addEventListener('click', function () {
-        if (b.dataset.view) state.view = b.dataset.view;
-        else state.panel = (state.panel === b.dataset.panel) ? 'none' : b.dataset.panel;
+        state.view = b.dataset.view;
         send();
       });
     });

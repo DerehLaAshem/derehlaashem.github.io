@@ -32,11 +32,18 @@
     html.embed.panel-zmanim .hour-info { display: block !important; margin: 14px 0 0; }
     html.embed.panel-moon #moonSection,
     html.embed.panel-moon #moladTableSection { display: block !important; }
+    html.embed, html.embed body { overflow: hidden !important; }
     html.embed .clocks-container { padding: 0; gap: 0; }
+    /* כפתורי לוח זמנים / מצב חודש – נוצרים בהטמעה בין שורת ההתראה לבין מה שנפתח */
+    .embed-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 16px 0 4px; }
+    .embed-btns button { padding: 9px 20px; border-radius: 999px; border: 2px solid #1b3560; background: transparent; color: #1b3560; font-weight: 700; font-size: 15px; font-family: inherit; cursor: pointer; transition: .25s; }
+    .embed-btns button:hover, .embed-btns button.active { background: #1b3560; color: #fff; }
     html.embed .date-time-combined .divider,
     html.embed #digitalTime { display: none !important; }
     html.embed .date-time-combined,
+    html.embed .date-time-combined { margin-top: 34px; }
     html.embed .next-zman { direction: ltr; text-align: center; font-size: 16px; line-height: 1.4; padding: 12px 16px; margin: 12px 0 0; white-space: normal; box-sizing: border-box; }
+    html.embed .date-time-combined { margin-top: 34px !important; }
     html.embed .clock-item { flex: 1 1 100% !important; max-width: 100% !important; margin: 0 !important; background: transparent; box-shadow: none; padding: 20px 0 0; }
   </style>
   <title>שעון הלכה - מודיעין עילית</title>
@@ -911,7 +918,7 @@ function fromMinutes(mins, showSeconds = false) {
 function getZmanimForDate(dateStr) {
   const lat = parseFloat(document.getElementById("latInput").value) || 31.906176;
   const lon = parseFloat(document.getElementById("lonInput").value) || 35.042961;
-  const shita = parseFloat(document.getElementById("shitaSelect").value) || 16.1;
+  const shita = 16.1; // עלות השחר תמיד לפי הגר"א – 16.1°
 
   const date = new Date(dateStr + "T00:00:00");  // שורה קריטית שתפתור את הבעיה ❗
 
@@ -2551,28 +2558,25 @@ const zmanimMGA = getMagenAvrahamZmanim(dateStr, lat, lon);
 //  { name: L("סוף זמן שמע (מג\"א)", "Конец времени Шма (Маген Авраам)"), time: zmanimMGA.sofZmanShema },
 //  { name: L("סוף זמן תפילה (מג\"א)", "Конец времени молитвы (Маген Авраам)"), time: zmanimMGA.sofZmanTefila }
 //);
-  // מצא את הזמן הבא
-  let nextZman;
-  for (const z of zmanimArray) {
-    if (nowMins < z.time) {
-      nextZman = z;
-      break;
-    }
-  }
-  
-  // אם אין עוד זמנים היום, בדוק את חצות הלילה
-  if (!nextZman && nowMins > zmanim.shkiatHachama) {
-    const chatzotLylaTomorrow = zmanim.chatzotLyla > nowMins ? zmanim.chatzotLyla : zmanim.chatzotLyla + 1440;
-    nextZman = { name: L("חצות הלילה", "Хацот ха-лайла (полночь)"), time: chatzotLylaTomorrow };
-  }
-  
+  // מצא את הזמן הבא – כולל חצות לילה ועלות השחר של מחר
+  // חצות לילה: אם הוא אחרי 00:00 (קטן מהנץ) הוא מופיע גם הבוקר וגם הלילה
+  const nameChatzotLyla = L("חצות הלילה", "Хацот ха-лайла (полночь)");
+  const nameAlos = L("עלות השחר", "Алот ха-шахар (рассвет)");
+  const candidates = zmanimArray.filter(z => z.name !== nameChatzotLyla);
+  const cl = zmanim.chatzotLyla;
+  if (cl < zmanim.hanetzHachama) candidates.push({ name: nameChatzotLyla, time: cl });
+  candidates.push({ name: nameChatzotLyla, time: cl < zmanim.hanetzHachama ? cl + 1440 : cl });
+  candidates.push({ name: nameAlos, time: alos + 1440 }); // עלות השחר של מחר
+  candidates.sort((a, b) => a.time - b.time);
+  const nextZman = candidates.find(z => z.time > nowMins);
+
   const nextZmanElement = document.getElementById("nextZman");
   
   if (nextZman) {
-    const timeLeft = nextZman.time > nowMins ? nextZman.time - nowMins : (nextZman.time + 1440) - nowMins;
+    const timeLeft = nextZman.time - nowMins;
     const hours = Math.floor(timeLeft / 60);
     const minutes = Math.floor(timeLeft % 60);
-    const timeStr = nextZman.time > 1440 ? fromMinutes(nextZman.time - 1440) : fromMinutes(nextZman.time);
+    const timeStr = fromMinutes(nextZman.time % 1440);
     nextZmanElement.textContent = L(`הזמן הבא: ${nextZman.name} - ${timeStr} (עוד ${hours}:${String(minutes).padStart(2, '0')})`, `Следующее время: ${nextZman.name} – ${timeStr} (через ${hours}:${String(minutes).padStart(2, '0')})`);
   } else {
     nextZmanElement.textContent = L("כל הזמנים עברו היום", "Все времена на сегодня прошли");
@@ -2750,6 +2754,7 @@ function getGPSLocation(silent) {
 
 document.getElementById("latInput").addEventListener('change', drawClock);
 document.getElementById("lonInput").addEventListener('change', drawClock);
+(function(){ const sel = document.getElementById("shitaSelect"); sel.value = "16.1"; sel.disabled = true; })();
 document.getElementById("shitaSelect").addEventListener('change', drawClock);
  document.getElementById("dateInput").addEventListener('change', function () {
   drawClock();
@@ -3164,7 +3169,17 @@ document.getElementById("lonInput").addEventListener('change', updateCoordinates
 <script>
   // הודעת גובה לדף האם (index) כדי שה-iframe יתאים בדיוק
   if (document.documentElement.classList.contains('embed') && window.parent !== window) {
-    const sendHeight = () => parent.postMessage({ type: 'halacha-clock-height', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*');
+    const measureHeight = () => {
+      let h = document.body.getBoundingClientRect().height;
+      document.querySelectorAll('.container, .container > *').forEach(el => {
+        if (el.offsetParent === null && el.tagName !== 'BODY') return;
+        const r = el.getBoundingClientRect();
+        if (r.height > 0) h = Math.max(h, r.bottom + window.scrollY);
+      });
+      return Math.ceil(h) + 8;
+    };
+    const sendHeight = () => parent.postMessage({ type: 'halacha-clock-height', height: measureHeight() }, '*');
+    setInterval(sendHeight, 1000);   // רשת ביטחון: מתקן גובה גם אם משהו השתנה בלי אירוע
     window.addEventListener('load', sendHeight);
     window.addEventListener('resize', sendHeight);
     setTimeout(sendHeight, 500);
@@ -3183,6 +3198,26 @@ document.getElementById("lonInput").addEventListener('change', updateCoordinates
     ['#', 'Дата', 'Время', 'Еврейское время'].forEach((t, i) => setT('#moladTableSection th', t, i));
     document.documentElement.lang = 'ru'; document.body.style.direction = 'ltr';
     document.querySelectorAll('.info-panel, .hour-info, #moladTableSection').forEach(el => { el.style.direction = 'ltr'; el.style.textAlign = 'left'; });
+
+    // כפתורים: נשארים תמיד מעל מה שנפתח (לוח זמנים / מצב חודש)
+    const btnWrap = document.createElement('div');
+    btnWrap.className = 'embed-btns';
+    const mkBtn = (label, panel) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = label; b.dataset.panel = panel;
+      b.addEventListener('click', () => {
+        const root = document.documentElement.classList;
+        const open = root.contains('panel-' + panel);
+        root.toggle('panel-zmanim', !open && panel === 'zmanim');
+        root.toggle('panel-moon', !open && panel === 'moon');
+        btnWrap.querySelectorAll('button').forEach(x => x.classList.toggle('active', root.contains('panel-' + x.dataset.panel)));
+        sendHeight(); setTimeout(sendHeight, 150);
+      });
+      return b;
+    };
+    btnWrap.append(mkBtn('Галахические времена', 'zmanim'), mkBtn('Лунный месяц', 'moon'));
+    const nz = document.getElementById('nextZman');
+    if (nz) nz.insertAdjacentElement('afterend', btnWrap);
 
     // קבלת פקודות מ-index: {type:'halacha-clock-set', view:'daily|temporal', panel:'none|zmanim|moon'}
     window.addEventListener('message', (e) => {
