@@ -17,8 +17,6 @@
     html.embed .main-header,
     html.embed .clock-title,
     html.embed .clock-item:nth-child(2),
-    html.embed .date-time-combined,
-    html.embed .next-zman,
     html.embed .controls,
     html.embed .coordinates-panel,
     html.embed .info-panel,
@@ -35,6 +33,10 @@
     html.embed.panel-moon #moonSection,
     html.embed.panel-moon #moladTableSection { display: block !important; }
     html.embed .clocks-container { padding: 0; gap: 0; }
+    html.embed .date-time-combined .divider,
+    html.embed #digitalTime { display: none !important; }
+    html.embed .date-time-combined,
+    html.embed .next-zman { direction: ltr; text-align: center; font-size: 16px; line-height: 1.4; padding: 12px 16px; margin: 12px 0 0; white-space: normal; box-sizing: border-box; }
     html.embed .clock-item { flex: 1 1 100% !important; max-width: 100% !important; margin: 0 !important; background: transparent; box-shadow: none; padding: 20px 0 0; }
   </style>
   <title>שעון הלכה - מודיעין עילית</title>
@@ -675,6 +677,14 @@ function getHebrewDate(gregorianDateStr) {
   const monthClean = month.startsWith('ב') ? month.slice(1) : month;
   return `${hebDay} ב${monthClean} ${hebYear}`;
 }
+// שורת תאריך ברוסית (מוצגת רק בהטמעה): יום בחודש העברי, יום בשבוע, תאריך לועזי
+function getDateLineRu(dateStr) {
+  const d = new Date(dateStr);
+  const heb = d.toLocaleDateString('ru-RU-u-ca-hebrew', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.?\s*AM\s*$/i, '').replace(/\s*AM\s*$/i, '');
+  const days = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота (Шаббат)'];
+  const greg = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `📅 ${heb} – ${days[d.getDay()]} | ${greg}`;
+}
 function convertNumberToHebrew(num) {
   const hebrewLetters = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
   if (num <= 10) return `'${hebrewLetters[num]}`;
@@ -1262,7 +1272,7 @@ const zmanimMGA = getMagenAvrahamZmanim(dateStr, lat, lon);
      // עדכון תאריך עברי ולועזי עם יום השבוע
 const hebrewDayOfWeek = getHebrewDayOfWeek(dateStr);
 const gregorianDate = new Date(dateStr).toLocaleDateString('he-IL');
-document.getElementById("hebrewDate").textContent = `📅 ${hebrewDate} - יום ${hebrewDayOfWeek} | ${gregorianDate}`;
+document.getElementById("hebrewDate").textContent = L(`📅 ${hebrewDate} - יום ${hebrewDayOfWeek} | ${gregorianDate}`, getDateLineRu(dateStr));
 
          
       const dayLength = sunset - sunrise;
@@ -3161,6 +3171,8 @@ document.getElementById("lonInput").addEventListener('change', updateCoordinates
 
     // תרגום כותרות סטטיות לרוסית (במצב הטמעה בלבד)
     const setT = (sel, txt, i) => { const el = document.querySelectorAll(sel)[i || 0]; if (el) el.textContent = txt; };
+    setT('#hebrewDate', '📅 Загрузка даты...');
+    setT('#nextZman', 'Загрузка...');
     setT('.info-panel h3', 'Галахические времена дня:');
     setT('.hour-info h3', '📏 Продолжительность галахических часов:');
     setT('#moonSection h2', '🌙 Состояние луны');
