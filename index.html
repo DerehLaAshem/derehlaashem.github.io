@@ -224,6 +224,7 @@
     <button class="menu-btn" id="menuBtn" aria-label="Меню">☰</button>
     <nav>
       <ul id="menu">
+        <li><a href="#clock">Часы</a></li>
         <li><a href="#steps">Первые шаги</a></li>
         <li><a href="#books">Книги</a></li>
         <li><a href="#videos">Видео</a></li>
@@ -258,6 +259,26 @@
     <button id="qBtn">Ещё одно</button>
   </div>
 </div>
+
+<!-- ============ Halacha clock ============ -->
+<section id="clock">
+  <div class="container">
+    <div class="sec-head reveal">
+      <h2>Галахические часы</h2><div class="bar"></div>
+      <p>Единые часы дня и ночи – по времени вашего местоположения.</p>
+    </div>
+    <iframe id="halachaClock" src="hidush_grafika3.html?embed=1" title="Галахические часы" allow="geolocation" loading="lazy"
+            style="display:block;width:100%;max-width:520px;height:520px;border:0;margin:0 auto;background:transparent"></iframe>
+  </div>
+</section>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.data && e.data.type === 'halacha-clock-height') {
+      var f = document.getElementById('halachaClock');
+      if (f) f.style.height = e.data.height + 'px';
+    }
+  });
+</script>
 
 <!-- ============ Steps ============ -->
 <section id="steps">

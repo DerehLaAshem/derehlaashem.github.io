@@ -1,0 +1,3138 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta charset="UTF-8">
+  <script>
+    // מצב הטמעה: hidush_grafika1.html?embed=1 מציג רק את שעון ההלכה היומי (יום+לילה)
+    if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');
+  </script>
+  <style>
+    html.embed body { background: transparent !important; padding: 0 !important; margin: 0 !important; min-height: 0 !important; display: block !important; }
+    html.embed .container { width: 100%; }
+    html.embed .main-header,
+    html.embed .clock-title,
+    html.embed .clock-item:nth-child(2),
+    html.embed .date-time-combined,
+    html.embed .next-zman,
+    html.embed .controls,
+    html.embed .coordinates-panel,
+    html.embed .info-panel,
+    html.embed .hour-info,
+    html.embed .dst-panel,
+    html.embed #moonSection,
+    html.embed #moladTableSection { display: none !important; }
+    html.embed .clocks-container { padding: 0; gap: 0; }
+    html.embed .clock-item { flex: 1 1 100% !important; max-width: 100% !important; margin: 0 !important; background: transparent; box-shadow: none; padding: 30px 0; }
+  </style>
+  <title>שעון הלכה - מודיעין עילית</title>
+  <style>
+     body {
+            
+			  margin: 0;
+             padding: 0;
+             overflow-x: hidden;
+  
+  
+			direction: rtl;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .clocks-container {
+ display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+  padding: 10px;
+}
+
+        
+        .clock-item {
+  flex: 1 1 100%;
+  max-width: 100%;
+  background: #6c5ce7;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+}
+        
+        .clock-title {
+  font-size: 20px;
+  font-weight: bold;
+  color: white;
+  margin-bottom: 15px;
+  text-align: center;
+  text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+}
+    
+@media (min-width: 768px) {
+  .clock-item {
+    flex: 1 1 calc(45% - 20px);
+    max-width: calc(45% - 20px);
+    margin: 0 10px;
+  }
+
+  .clocks-container {
+    gap: 40px;
+  }
+}
+#clockCanvas, #temporalClock {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  display: block;
+}
+   
+
+   .clock-container {
+            position: relative;
+            width: 360px;
+            height: 360px;
+        }
+        
+        canvas {
+            border-radius: 50%;
+            box-shadow: 
+                0 0 30px rgba(255, 255, 255, 0.3),
+                inset 0 0 30px rgba(0, 0, 0, 0.2);
+        }
+        
+       .rotating-parts-indicator {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(0deg); /* נעדכן דינמית ב-JS */
+    width: 60px;
+    height: 30px;
+    background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: white;
+    font-size: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    transform-origin: center;
+    transition: all 0.3s ease;
+    pointer-events: none; /* שלא יפריע ללחיצות */
+}
+        
+        .rotating-parts-indicator:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+
+    
+   <!-- 1. CSS להוסיף לתוך התג <style> הקיים -->
+
+
+   .coordinates-panel {
+  background: #f0f8ff;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+  text-align: right;
+  border: 2px solid #4169e1;
+}
+
+.coord-input {
+  margin: 10px;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 16px;
+  width: 120px;
+}
+
+.shita-select {
+  margin: 10px;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 16px;
+  width: 200px;
+}
+
+
+  
+      .date-time-combined {
+      font-size: 20px;
+      font-weight: bold;
+      background: linear-gradient(45deg, #9b59b6, #8e44ad);
+      color: white;
+      padding: 15px 25px;
+      border-radius: 15px;
+      margin: 10px 0 20px 0;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    .controls {
+      margin-bottom: 30px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+   
+   
+    .digital-time {
+      font-size: 24px;
+      font-weight: bold;
+      background: linear-gradient(45deg, #3498db, #2c3e50);
+      color: white;
+      padding: 15px 25px;
+      border-radius: 15px;
+      margin: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    .next-zman {
+      font-size: 18px;
+      background: linear-gradient(45deg, #e74c3c, #c0392b);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 12px;
+      margin: 10px;
+    }
+    .info-panel {
+      background: #f8f9fa;
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 20px;
+      text-align: right;
+    }
+    .zman-item {
+      margin: 8px 0;
+      padding: 8px;
+      background: white;
+      border-radius: 6px;
+      border-right: 4px solid #3498db;
+    }
+    .hour-info {
+      background: #e8f5e8;
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 20px;
+      text-align: right;
+      border-right: 4px solid #27ae60;
+    }
+    .hour-detail {
+      margin: 10px 0;
+      padding: 10px;
+      background: white;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+  
+
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 30px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 10px 20px;
+  border-radius: 15px;
+  background: linear-gradient(90deg, #2c3e50, #34495e);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
+}
+
+.main-title {
+  font-size: 28px;
+  font-weight: bold;
+  color: white;
+  margin: 0;
+  text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.next-zman {
+  font-size: 18px;
+  background: linear-gradient(45deg, #e74c3c, #c0392b);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+  
+}
+    .main-header {
+  font-size: 24px;
+  font-weight: bold;
+  color:#fdfdfd;
+  text-align: center;
+  margin-bottom: 20px;
+  text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.5);
+  font-family: 'Segoe UI', 'Varela Round', Arial, sans-serif;
+  background: linear-gradient(90deg, #a18cd1, #fbc2eb);
+  padding: 10px;
+  border-radius: 15px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+  </style>
+
+<!-- 1. CSS - להוסיף לסוף הסטייל הקיים -->
+
+
+<style>
+.dst-panel {
+  background: #f0f8ff;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+  text-align: right;
+  border: 2px solid #2e8b57;
+}
+
+.dst-select {
+  margin: 10px;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 16px;
+  width: 200px;
+}
+
+.dst-indicator {
+  font-size: 16px;
+  font-weight: bold;
+  padding: 8px 15px;
+  border-radius: 8px;
+  margin: 10px;
+  display: inline-block;
+}
+
+.dst-summer {
+  background: #ffe4b5;
+  color: #ff8c00;
+  border: 2px solid #ff8c00;
+}
+
+.dst-winter {
+  background: #e6f3ff;
+  color: #4169e1;
+  border: 2px solid #4169e1;
+}
+<!-- 1.
+#moladTableSection {
+  display: none;
+}   -->
+
+.molad-status-box {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 50px;
+  background: linear-gradient(135deg, #4b6cb7, #182848);
+  color: white;
+  padding: 20px 30px;
+  border-radius: 20px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  margin-top: 15px;
+  font-size: 18px;
+  flex-wrap: wrap;
+}
+
+.molad-status-box strong {
+  font-size: 20px;
+  display: block;
+  margin-bottom: 5px;
+  color: #ffdd57;
+  text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+}
+</style>
+
+
+</head>
+<link href="https://fonts.googleapis.com/css2?family=Satisfy&display=swap" rel="stylesheet">
+<body>
+  <div class="container">
+<h1 class="main-header">🕐 שעון הלכה - מודיעין עילית</h1>
+
+   
+
+<div class="clocks-container">
+        <div class="clock-item">
+            <div class="clock-title">שעון הלכה יומי</div>
+            <div class="clock-container">
+                <canvas id="clockCanvas" width="420" height="420"></canvas>
+                <div class="rotating-parts-indicator" id="partsIndicator">
+                    <span id="partsText">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="clock-item">
+            <div class="clock-title" id="temporalClockTitle">שעות זמניות</div>
+            <div class="clock-container">
+                <canvas id="temporalClock" width="420" height="420"></canvas>
+                <div class="rotating-parts-indicator" id="temporalPartsIndicator">
+                    <span id="temporalPartsText">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+<div class="date-time-combined">
+  <span id="hebrewDate">📅 טוען תאריך עברי...</span>
+  <span class="divider">|</span>
+  <span id="digitalTime">--:--:--</span>
+</div>
+    <div class="next-zman" id="nextZman">טוען...</div>
+<div class="controls">
+  <label>תאריך: <input type="date" id="dateInput"></label>
+  <label>שעה ידנית: <input type="time" id="timeInput" step="1" placeholder="אוטומטי"></label>
+  <button onclick="toggleClock()">הפעל/עצור</button>
+  <button onclick="resetTime()">אפס לזמן נוכחי</button>
+  <button onclick="resetMoonToNow()">⏱️ חזור לירח לפי זמן נוכחי</button>
+</div>
+	
+	
+	    <div class="coordinates-panel">
+  <h3>🌍 הגדרות מיקום וזמנים:</h3>
+  <div>
+<div>
+  <button onclick="getGPSLocation(false)" style="background: #27ae60; margin: 10px;">📍 זיהוי מיקום אוטומטי</button>
+</div>
+
+    <label>קו רוחב: <input type="number" step="0.000001" id="latInput" class="coord-input" placeholder="31.906176" value="31.906176"></label>
+    <label>קו אורך: <input type="number" step="0.000001" id="lonInput" class="coord-input" placeholder="35.042961" value="35.042961"></label>
+  </div>
+  <div>
+    <label>סוג עלות השחר: 
+      <select id="shitaSelect" class="shita-select">
+       
+        <option value="19.8">19.8° - רבנו תם</option>
+		 <option value="16.1">16.1° - הגר"א</option>
+        <option value="18">18° - מג"א</option>
+        <option value="15">15° - שיטה נוספת</option>
+      </select>
+    </label>
+  </div>
+</div>
+
+<!-- תצוגת זמני היום -->
+<div class="info-panel">
+  <h3>זמני היום:</h3>
+  <div id="zmanimList"></div>
+</div>
+
+<!-- שעות הלכתיות -->
+<div class="hour-info">
+  <h3>📏 אורך השעות ההלכתיות:</h3>
+  <div id="hourInfoList"></div>
+</div>
+
+<!-- שעון קיץ/חורף -->
+<div class="dst-panel">
+  <h3>🕐 הגדרות שעון קיץ/חורף:</h3>
+  <div>
+    <label>מצב שעון: 
+      <select id="dstSelect" class="dst-select">
+        <option value="auto">זיהוי אוטומטי</option>
+        <option value="summer">שעון קיץ (DST)</option>
+        <option value="winter">שעון חורף (רגיל)</option>
+      </select>
+    </label>
+  </div>
+  <div class="dst-indicator" id="dstIndicator">זיהוי אוטומטי מופעל</div>
+</div>
+
+<!-- מצב הירח -->
+<div id="moonSection" style="text-align: center; margin-top: 20px;">
+  <h2>🌙 מצב הירח</h2>
+  <div id="moonSVGContainer"></div>
+  <div class="molad-status-box">
+    <div>
+      <strong>עבר מאז מולד אחרון:</strong><br>
+      <div id="passedTime"></div>
+    </div>
+    <div>
+      <strong>נותר עד מולד הבא:</strong><br>
+      <div id="remainingTime"></div>
+    </div>
+  </div>
+</div>
+
+<!-- טבלת מולדים -->
+<div id="moladTableSection" style="margin-top: 40px; direction: rtl;"> 
+  <h2>📅 מולדים לשנת <span id="moladYearLabel"></span></h2>
+  <table border="1" style="width: 100%; border-collapse: collapse; text-align: center;">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>תאריך</th>
+        <th>שעה</th>
+        <th>שעה יהודית</th>
+      </tr>
+    </thead>
+    <tbody id="moladTable"></tbody>
+  </table>
+</div>
+
+
+
+
+
+  <script>
+
+    let clockTimer = null;
+    let isRunning = false;
+let currentMoonDate = new Date();
+let isManualMoonDate = false;
+let lastZmanAlerted = null;
+let isManualDate = false;
+
+//=========================================================
+// משתנה עבור הגדרות שעון קיץ/חורף
+let dstSettings = {
+  mode: 'auto', // auto, summer, winter
+  isCurrentlyDST: false
+};
+window.addEventListener('click', () => {
+  const context = new (window.AudioContext || window.webkitAudioContext)();
+  context.resume();
+});
+function playBeep(duration = 300, frequency = 880, volume = 0.4) {
+  const context = new (window.AudioContext || window.webkitAudioContext)();
+  const oscillator = context.createOscillator();
+  const gainNode = context.createGain();
+
+  oscillator.connect(gainNode);
+  gainNode.connect(context.destination);
+
+  oscillator.type = 'sine'; // סוג הצליל: sine / square / triangle / sawtooth
+  oscillator.frequency.value = frequency;
+  gainNode.gain.value = volume;
+
+  oscillator.start();
+  oscillator.stop(context.currentTime + duration / 1000);
+}
+// פונקציה לבדיקה אוטומטית של שעון קיץ/חורף בישראל
+function isDSTActive(date, timezoneName) {
+  // בדיקת שעון קיץ לפי אזור
+  const year = date.getFullYear();
+  
+  if (timezoneName.includes('Jerusalem') || timezoneName.includes('Israel')) {
+    // ישראל: אחרון של מרץ עד אחרון של אוקטובר
+    const marchLast = new Date(year, 2, 31);
+    marchLast.setDate(31 - marchLast.getDay());
+    const octoberLast = new Date(year, 9, 31);
+    octoberLast.setDate(31 - octoberLast.getDay());
+    const currentDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    return currentDate >= marchLast && currentDate < octoberLast;
+    
+  } else if (timezoneName.includes('Europe')) {
+    // אירופה: אחרון של מרץ עד אחרון של אוקטובר
+    const marchLast = new Date(year, 2, 31);
+    marchLast.setDate(31 - marchLast.getDay());
+    const octoberLast = new Date(year, 9, 31);
+    octoberLast.setDate(31 - octoberLast.getDay());
+    const currentDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    return currentDate >= marchLast && currentDate < octoberLast;
+    
+  } else if (timezoneName.includes('America')) {
+    // ארה"ב: ראשון שני של מרץ עד ראשון ראשון של נובמבר
+    const marchSecondSunday = new Date(year, 2, 1);
+    marchSecondSunday.setDate(1 + (7 + 0 - marchSecondSunday.getDay()) % 7 + 7);
+    const novemberFirstSunday = new Date(year, 10, 1);
+    novemberFirstSunday.setDate(1 + (7 + 0 - novemberFirstSunday.getDay()) % 7);
+    const currentDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    return currentDate >= marchSecondSunday && currentDate < novemberFirstSunday;
+  }
+  
+  // ברירת מחדל - אין שעון קיץ
+  return false;
+}
+//========================
+
+// 2. פונקציה חדשה לחישוב TIMEZONE לפי קואורדינטות - הוסף אחרי הפונקציה isDSTIsrael:
+function calculateTimezoneFromCoordinates(lat, lon) {
+  // חישוב בסיסי של timezone לפי קו אורך
+  // כל 15 מעלות = שעה אחת
+  const baseOffset = Math.round(lon / 15);
+  
+  // התאמות ידועות לאזורים ספציפיים
+  const timezoneAdjustments = {
+    // ישראל ואזור המזרח התיכון
+    israel: { lat: [29, 34], lon: [34, 36], offset: 2, name: 'Asia/Jerusalem' },
+    // אירופה
+    westernEurope: { lat: [35, 70], lon: [-10, 15], offset: 1, name: 'Europe/Berlin' },
+    easternEurope: { lat: [45, 70], lon: [15, 40], offset: 2, name: 'Europe/Kiev' },
+    // צפון אמריקה
+    eastCoastUS: { lat: [25, 50], lon: [-85, -65], offset: -5, name: 'America/New_York' },
+    centralUS: { lat: [25, 50], lon: [-105, -85], offset: -6, name: 'America/Chicago' },
+    westCoastUS: { lat: [32, 49], lon: [-125, -105], offset: -8, name: 'America/Los_Angeles' },
+    // אסיה
+    india: { lat: [8, 37], lon: [68, 97], offset: 5.5, name: 'Asia/Kolkata' },
+    china: { lat: [18, 54], lon: [73, 135], offset: 8, name: 'Asia/Shanghai' },
+    japan: { lat: [24, 46], lon: [123, 146], offset: 9, name: 'Asia/Tokyo' },
+    // אוסטרליה
+    australia: { lat: [-44, -10], lon: [113, 154], offset: 10, name: 'Australia/Sydney' }
+  };
+  
+  // בדוק התאמה לאזורים ידועים
+  for (const [region, zone] of Object.entries(timezoneAdjustments)) {
+    if (lat >= zone.lat[0] && lat <= zone.lat[1] && 
+        lon >= zone.lon[0] && lon <= zone.lon[1]) {
+      return { offset: zone.offset, name: zone.name };
+    }
+  }
+  
+  // אם לא נמצא אזור ידוע, השתמש בחישוב בסיסי
+  return { offset: baseOffset, name: `UTC${baseOffset >= 0 ? '+' : ''}${baseOffset}` };
+}
+
+//==============================
+// 7. הוסף פונקציה חדשה לעדכון ידני של קואורדינטות:
+function updateCoordinatesManually() {
+  const newLat = parseFloat(document.getElementById("latInput").value);
+  const newLon = parseFloat(document.getElementById("lonInput").value);
+  
+  if (!isNaN(newLat) && !isNaN(newLon)) {
+    gpsCoordinates.lat = newLat;
+    gpsCoordinates.lon = newLon;
+    
+    // חישוב TIMEZONE חדש
+    currentTimezone = calculateTimezoneFromCoordinates(newLat, newLon);
+    console.log(`TIMEZONE עודכן ל: ${currentTimezone.name} (UTC${currentTimezone.offset >= 0 ? '+' : ''}${currentTimezone.offset})`);
+    
+    // עדכון השעון
+    updateDSTIndicator();
+    drawClock();
+  }
+}
+// פונקציה לעדכון אינדיקטור שעון קיץ/חורף
+function updateDSTIndicator() {
+  const indicator = document.getElementById("dstIndicator");
+  const select = document.getElementById("dstSelect");
+  const dateStr = document.getElementById("dateInput").value || new Date().toISOString().split('T')[0];
+  const date = new Date(dateStr);
+  
+  dstSettings.mode = select.value;
+  
+  switch (dstSettings.mode) {
+    case 'auto':
+      dstSettings.isCurrentlyDST = isDSTActive(date, currentTimezone.name);
+      indicator.textContent = dstSettings.isCurrentlyDST ? 
+        "🌞 שעון קיץ (זוהה אוטומטית)" : 
+        "❄️ שעון חורף (זוהה אוטומטית)";
+      indicator.className = `dst-indicator ${dstSettings.isCurrentlyDST ? 'dst-summer' : 'dst-winter'}`;
+      break;
+      
+    case 'summer':
+      dstSettings.isCurrentlyDST = true;
+      indicator.textContent = "🌞 שעון קיץ (הגדרה ידנית)";
+      indicator.className = "dst-indicator dst-summer";
+      break;
+      
+    case 'winter':
+      dstSettings.isCurrentlyDST = false;
+      indicator.textContent = "❄️ שעון חורף (הגדרה ידנית)";
+      indicator.className = "dst-indicator dst-winter";
+      break;
+  }
+}
+//==================================================
+
+// פונקציה להמרת תאריך גרגוריאני לעברי עבור טווח 1900–2100 בדיוק גבוה
+function getHebrewDate(gregorianDateStr) {
+  const date = new Date(gregorianDateStr);
+  const options = { timeZone: 'Asia/Jerusalem', calendar: 'hebrew', day: 'numeric', month: 'long', year: 'numeric' };
+  const hebrewString = date.toLocaleDateString('he-IL-u-ca-hebrew', options); // למשל: 2 בתמוז 5785
+
+  const [dayStr, monthStr, yearStr] = hebrewString.split(' ');
+  const day = parseInt(dayStr);
+  const month = monthStr;
+  const year = parseInt(yearStr);
+
+  const hebDay = convertNumberToHebrew(day);
+  const hebYear = convertYearToHebrew(year);
+
+  const monthClean = month.startsWith('ב') ? month.slice(1) : month;
+  return `${hebDay} ב${monthClean} ${hebYear}`;
+}
+function convertNumberToHebrew(num) {
+  const hebrewLetters = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+  if (num <= 10) return `'${hebrewLetters[num]}`;
+  if (num === 15) return 'ט״ו';
+  if (num === 16) return 'ט״ז';
+
+  const tens = Math.floor(num / 10);
+  const units = num % 10;
+
+  const tensMap = ['', '', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+  let result = tensMap[tens];
+  if (units > 0) result += `״${hebrewLetters[units]}`;
+  else result = result.slice(0, 1) + '׳'; // לדוגמה: כ׳
+
+  return result;
+}
+
+function convertYearToHebrew(year) {
+  const thousands = Math.floor(year / 1000) - 5; // 5000 = "ה"
+  const hundreds = year % 1000;
+  const gershayim = (str) => {
+    if (str.length === 1) return str + '׳';
+    const last = str.slice(-1);
+    const rest = str.slice(0, -1);
+    return rest + '״' + last;
+  };
+
+  const map = {
+    400: 'ת', 300: 'ש', 200: 'ר', 100: 'ק',
+    90: 'צ', 80: 'פ', 70: 'ע', 60: 'ס', 50: 'נ', 40: 'מ', 30: 'ל', 20: 'כ', 10: 'י',
+    9: 'ט', 8: 'ח', 7: 'ז', 6: 'ו', 5: 'ה', 4: 'ד', 3: 'ג', 2: 'ב', 1: 'א'
+  };
+
+  let result = '';
+  let temp = hundreds;
+  for (const [val, letter] of Object.entries(map)) {
+    while (temp >= val) {
+      result += letter;
+      temp -= val;
+    }
+  }
+
+  if (result === 'יה') result = 'טו';
+  if (result === 'יו') result = 'טז';
+
+  return gershayim(result);
+}
+
+function convertNumberToHebrew(num) {
+  const units = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+  const tens = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+
+  if (num === 15) return 'ט״ו'; // לא י״ה
+  if (num === 16) return 'ט״ז'; // לא י״ו
+
+  let result = '';
+
+  if (num >= 10) {
+    result += tens[Math.floor(num / 10)];
+  }
+  if (num % 10 > 0) {
+    result += units[num % 10];
+  }
+
+  if (result.length === 1) return result + '׳';
+  return result.slice(0, -1) + '״' + result.slice(-1);
+}
+
+function convertYearToHebrew(year) {
+  // לדוגמה: 5785 => "תשפ״ה"
+  const letters = [
+    ['א', 1], ['ב', 2], ['ג', 3], ['ד', 4], ['ה', 5], ['ו', 6], ['ז', 7], ['ח', 8], ['ט', 9],
+    ['י', 10], ['כ', 20], ['ל', 30], ['מ', 40], ['נ', 50], ['ס', 60], ['ע', 70], ['פ', 80], ['צ', 90],
+    ['ק', 100], ['ר', 200], ['ש', 300], ['ת', 400]
+  ];
+
+  let num = year % 1000;
+  let result = '';
+
+  for (let i = letters.length - 1; i >= 0; i--) {
+    while (num >= letters[i][1]) {
+      result += letters[i][0];
+      num -= letters[i][1];
+    }
+  }
+
+  if (result === 'יה') result = 'טו';
+  if (result === 'יו') result = 'טז';
+
+  return result.slice(0, -1) + '״' + result.slice(-1);
+}
+
+//=========================================================
+
+// משתנים עבור GPS
+let gpsCoordinates = {
+  lat: 31.906176, // מודיעין עילית - ברירת מחדל
+  lon: 35.042961
+};
+// 1. הוסף משתנים חדשים אחרי משתנה gpsCoordinates (שורה 117 בערך):
+let currentTimezone = {
+  offset: 2, // ברירת מחדל לישראל בחורף
+  name: 'Asia/Jerusalem'
+};
+
+// פונקציה לקבלת מיקום GPS
+function getGPSLocation(silent) {
+  silent = (silent === true);
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      function(position) {
+        // הצלחה - עדכון הקואורדינטות
+        gpsCoordinates.lat = position.coords.latitude;
+        gpsCoordinates.lon = position.coords.longitude;
+        
+        // עדכון השדות בממשק
+        document.getElementById("latInput").value = gpsCoordinates.lat.toFixed(6);
+        document.getElementById("lonInput").value = gpsCoordinates.lon.toFixed(6);
+        
+        // עדכון השעון
+        drawClock();
+        
+        console.log("GPS location found:", gpsCoordinates);
+      },
+      function(error) {
+        // כשלון - השארת ערכי ברירת המחדל
+        console.warn("GPS location failed:", error.message);
+        console.log("Using default coordinates for Modiin Illit");
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 300000 // 5 דקות
+      }
+    );
+  } else {
+    console.warn("Geolocation is not supported by this browser");
+  }
+}
+
+// פונקציה לאתחול הקואורדינטות
+function initializeCoordinates() {
+  // קבלת מיקום GPS
+   document.getElementById("latInput").value = gpsCoordinates.lat.toFixed(6);
+  document.getElementById("lonInput").value = gpsCoordinates.lon.toFixed(6);
+  
+  // אם אין ערכים בשדות, הכנס ברירת מחדל
+  if (!document.getElementById("latInput").value) {
+    document.getElementById("latInput").value = gpsCoordinates.lat.toFixed(6);
+  }
+  if (!document.getElementById("lonInput").value) {
+    document.getElementById("lonInput").value = gpsCoordinates.lon.toFixed(6);
+  }
+}
+
+
+    // פונקציות חישוב זמנים על ידי קואורדינטות
+function toRadians(deg) {
+  return deg * Math.PI / 180;
+}
+
+function toDegrees(rad) {
+  return rad * 180 / Math.PI;
+}
+
+// 4. עדכון הפונקציה calculateSunTime הקיימת - החלף אותה בזו:
+function calculateSunTime(lat, lon, date, zenithAngle, isSunrise) {
+  const n = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+                        Date.UTC(date.getFullYear(), 0, 0)) / 86400000);
+  const lngHour = lon / 15;
+  const t = n + ((isSunrise ? 6 : 18) - lngHour) / 24;
+  const M = (0.9856 * t) - 3.289;
+  let L = M + (1.916 * Math.sin(toRadians(M))) + (0.020 * Math.sin(toRadians(2 * M))) + 282.634;
+  L = (L + 360) % 360;
+  let RA = toDegrees(Math.atan(0.91764 * Math.tan(toRadians(L))));
+  RA = (RA + 360) % 360;
+  const Lquadrant = Math.floor(L / 90) * 90;
+  const RAquadrant = Math.floor(RA / 90) * 90;
+  RA = RA + (Lquadrant - RAquadrant);
+  RA /= 15;
+  const sinDec = 0.39782 * Math.sin(toRadians(L));
+  const cosDec = Math.cos(Math.asin(sinDec));
+  const cosH = (Math.cos(toRadians(zenithAngle)) - (sinDec * Math.sin(toRadians(lat)))) /
+               (cosDec * Math.cos(toRadians(lat)));
+  if (cosH > 1 || cosH < -1) return null;
+  let H = isSunrise
+    ? 360 - toDegrees(Math.acos(cosH))
+    : toDegrees(Math.acos(cosH));
+  H /= 15;
+  const T = H + RA - (0.06571 * t) - 6.622;
+  let UT = (T - lngHour) % 24;
+  
+  // הוספת הקפיצה לשעון מקומי בהתאם לשעון קיץ/חורף
+  const baseOffset = currentTimezone.offset;
+  const offset = dstSettings.isCurrentlyDST ? baseOffset + 1 : baseOffset;
+  let localT = (UT + offset + 24) % 24;
+  const h = Math.floor(localT);
+  const m = Math.floor((localT - h) * 60);
+  return h * 60 + m; // החזר בדקות
+}
+//======================================================
+
+ function toMinutes(timeStr) {
+  const [h, m] = timeStr.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function fromMinutes(mins, showSeconds = false) {
+  const h = String(Math.floor(mins / 60) % 24).padStart(2, '0');
+  const m = String(Math.floor(mins % 60)).padStart(2, '0');
+  if (!showSeconds) return `${h}:${m}`;
+  const s = String(Math.floor((mins % 1) * 60)).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+    // פונקציה לחישוב ממוצע בין שני זמנים
+    function interpolateTime(time1, time2, ratio) {
+      const mins1 = toMinutes(time1);
+      const mins2 = toMinutes(time2);
+      const interpolatedMins = mins1 + (mins2 - mins1) * ratio;
+      return fromMinutes(interpolatedMins);
+    }
+
+function getZmanimForDate(dateStr) {
+  const lat = parseFloat(document.getElementById("latInput").value) || 31.906176;
+  const lon = parseFloat(document.getElementById("lonInput").value) || 35.042961;
+  const shita = parseFloat(document.getElementById("shitaSelect").value) || 16.1;
+
+  const date = new Date(dateStr + "T00:00:00");  // שורה קריטית שתפתור את הבעיה ❗
+
+  const alosZenith = 90 + shita;
+  const sunrise = calculateSunTime(lat, lon, date, 90.833, true);
+  const sunset = calculateSunTime(lat, lon, date, 90.833, false);
+  const alos = calculateSunTime(lat, lon, date, alosZenith, true);
+  const rabeinu_tam = sunset + 72;
+
+  return {
+    sunrise: sunrise,
+    sunset: sunset,
+    alos: alos || sunrise - 60,
+    rabeinu_tam: rabeinu_tam
+  };
+}
+
+function getMagenAvrahamZmanim(dateStr, lat, lon) {
+  const date = new Date(dateStr + "T00:00:00");
+
+  const alosMGA = calculateSunTime(lat, lon, date, 108, true); // 90 + 18°
+  const sunset = calculateSunTime(lat, lon, date, 90.833, false);
+  const rabeinuTam = sunset + 72;
+
+  const dayLength = rabeinuTam - alosMGA;
+  const shaahMGA = dayLength / 12;
+
+  return {
+    sofZmanShema: alosMGA + shaahMGA * 3,
+    sofZmanTefila: alosMGA + shaahMGA * 4
+  };
+}
+
+//================================================================
+
+
+
+//=================================================================
+let manualTimeStart = null;
+let realTimeStart = null;
+let manualDateBase = null; // שמור תאריך בסיסי אם הוזן ידנית
+
+function getCurrentTime() {
+  const manualTime = document.getElementById("timeInput").value;
+  const dateInputStr = document.getElementById("dateInput").value;
+  const useManualDate = !!dateInputStr;
+
+  // אם יש תאריך ידני, נשתמש בו כבסיס
+  const baseDate = useManualDate ? new Date(dateInputStr + "T00:00") : new Date();
+  const now = new Date(baseDate);
+
+  if (manualTime) {
+    const [h, m, s] = manualTime.split(":").map(x => parseInt(x) || 0);
+    const totalManualSeconds = h * 3600 + m * 60 + s;
+
+    if (!manualTimeStart || manualTimeStart !== totalManualSeconds || !manualDateBase) {
+      manualTimeStart = totalManualSeconds;
+      realTimeStart = Date.now();
+      manualDateBase = new Date(baseDate); // שימור תאריך ידני הבסיסי
+    }
+
+    const elapsedSeconds = Math.floor((Date.now() - realTimeStart) / 1000);
+    const totalSeconds = manualTimeStart + elapsedSeconds;
+
+    // חשב תאריך חדש בהתאם למעבר חצות
+    const daysPassed = Math.floor(totalSeconds / 86400); // כמה ימים עברו
+    const timeInDay = totalSeconds % 86400;
+
+    const resultDate = new Date(manualDateBase);
+    resultDate.setDate(resultDate.getDate() + daysPassed);
+    resultDate.setHours(Math.floor(timeInDay / 3600));
+    resultDate.setMinutes(Math.floor((timeInDay % 3600) / 60));
+    resultDate.setSeconds(timeInDay % 60);
+    resultDate.setMilliseconds(0);
+
+    return resultDate;
+  }
+
+  // אם אין שעה ידנית, חזור לזמן אמיתי
+  manualTimeStart = null;
+  realTimeStart = null;
+  manualDateBase = null;
+
+  return new Date(); // תאריך וזמן נוכחיים
+}
+
+function updateDateIfAuto() {
+  const dateInput = document.getElementById("dateInput");
+  const timeInput = document.getElementById("timeInput");
+
+  // אם המשתמש לא שינה את התאריך ולא הגדיר שעה ידנית – נעדכן אוטומטית
+  const isDateManual = dateInput.value !== "";
+  const isTimeManual = timeInput.value !== "";
+
+  if (!isDateManual && !isTimeManual) {
+    const now = new Date();
+    const isoDate = now.toISOString().split('T')[0];
+    dateInput.value = isoDate;
+  }
+}
+
+function calculateZmanim(sunrise, sunset, alos, rabeinuTam = null) {
+  const dayLength = sunset - sunrise;
+  const shaahYomit = dayLength / 12;
+
+  // חישוב לפי הגר"א (רגיל)
+  const gra = {
+    alosHashachar: alos,
+    hanetzHachama: sunrise,
+    sofZmanShema: sunrise + shaahYomit * 3,
+    sofZmanTefila: sunrise + shaahYomit * 4,
+    chatzotYom: sunrise + shaahYomit * 6,
+    minchaKetana: sunrise + shaahYomit * 9.5,
+    plagHamincha: sunrise + shaahYomit * 10.75,
+    shkiatHachama: sunset,
+    chatzotLyla: (sunset + (1440 - dayLength) / 2) % 1440
+  };
+
+  // חישוב לפי מגן אברהם
+  if (!rabeinuTam) rabeinuTam = sunset + 72;
+  const magenAvrahamDayLength = rabeinuTam - alos;
+  const shaahMagenAvraham = magenAvrahamDayLength / 12;
+
+  const magenAvraham = {
+    sofZmanShema: alos + shaahMagenAvraham * 3,
+    sofZmanTefila: alos + shaahMagenAvraham * 4
+  };
+
+  return { ...gra, magenAvraham };
+}
+
+    function updateHourInfo(sunrise, sunset) {
+      const dayLength = sunset - sunrise; // באדקות
+      const nightLength = 1440 - dayLength; // באדקות
+      
+      const dayHourMinutes = dayLength / 12;
+      const nightHourMinutes = nightLength / 12;
+      
+      const dayHourHours = Math.floor(dayHourMinutes / 60);
+      const dayHourMins = Math.floor(dayHourMinutes % 60);
+      const dayHourSecs = Math.floor((dayHourMinutes % 1) * 60);
+      
+      const nightHourHours = Math.floor(nightHourMinutes / 60);
+      const nightHourMins = Math.floor(nightHourMinutes % 60);
+      const nightHourSecs = Math.floor((nightHourMinutes % 1) * 60);
+      
+      const hourInfoList = document.getElementById("hourInfoList");
+      hourInfoList.innerHTML = `
+        <div class="hour-detail day-hour">
+          <strong>שעה יומית (1/12 מהיום):</strong><br>
+          ${dayHourHours} שעות, ${dayHourMins} דקות, ${dayHourSecs} שניות<br>
+          <small>(${dayHourMinutes.toFixed(1)} דקות)</small>
+        </div>
+        <div class="hour-detail night-hour">
+          <strong>שעה לילית (1/12 מהלילה):</strong><br>
+          ${nightHourHours} שעות, ${nightHourMins} דקות, ${nightHourSecs} שניות<br>
+          <small>(${nightHourMinutes.toFixed(1)} דקות)</small>
+        </div>
+        <div class="hour-detail">
+          <strong>סה\"כ:</strong> יום ${Math.floor(dayLength/60)} שעות ${Math.floor(dayLength%60)} דקות | 
+          לילה ${Math.floor(nightLength/60)} שעות ${Math.floor(nightLength%60)} דקות
+        </div>
+      `;
+    }
+
+
+
+function updateTimeBox(sunrise, sunset, nowMins) {
+  let temporalHour, parts, isDay;
+  
+  if (nowMins >= sunrise && nowMins < sunset) {
+    // זמן יום
+    isDay = true;
+    const dayLength = sunset - sunrise;
+    const minutesFromSunrise = nowMins - sunrise;
+    const temporalTime = (minutesFromSunrise / dayLength) * 12;
+    temporalHour = Math.floor(temporalTime);
+    const hourProgress = temporalTime % 1;
+    parts = Math.floor(hourProgress * 1080);
+    
+    // אם זה בדיוק שעה 12 (סוף היום), הצג שעה 11 ו-1080 חלקים
+    if (temporalHour >= 12) {
+      temporalHour = 11;
+      parts = 1080;
+    }
+  } else {
+    // זמן לילה
+    isDay = false;
+    const nightLength = 1440 - (sunset - sunrise);
+    const nightStart = sunset;
+    const nightNow = nowMins >= sunset ? nowMins : nowMins + 1440;
+    const minutesFromNightStart = nightNow - nightStart;
+    const temporalTime = (minutesFromNightStart / nightLength) * 12;
+    temporalHour = Math.floor(temporalTime);
+    const hourProgress = temporalTime % 1;
+    parts = Math.floor(hourProgress * 1080);
+    
+    // אם זה בדיוק שעה 12 (סוף הלילה), הצג שעה 11 ו-1080 חלקים
+    if (temporalHour >= 12) {
+      temporalHour = 11;
+      parts = 1080;
+    }
+  }
+  
+  const timeBox = document.getElementById("timeBox");
+  const dayNight = isDay ? "יום" : "לילה";
+  //timeBox.innerHTML = `
+  //  <div>שעה ${temporalHour} ${dayNight}</div>
+  //  <div>חלקים: ${parts}</div>
+  
+}
+
+function getHebrewDayOfWeek(dateStr) {
+  const date = new Date(dateStr);
+  const dayOfWeek = date.getDay(); // 0 = ראשון, 1 = שני וכו'
+  const hebrewDays = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  return hebrewDays[dayOfWeek];
+}
+let starField = [];
+let lastStarsUpdate = 0;
+let dayBackgroundCache = [];
+let lastDayUpdate = 0;
+
+function generateDayBackground(centerX, centerY, radius, dayStartAngle, dayAngle) {
+  const elements = [];
+
+  // ☁️ עננים
+  for (let i = 0; i < 5; i++) {
+    const angle = dayStartAngle + Math.random() * dayAngle;
+    const r = radius * (0.6 + Math.random() * 0.3);
+    const x = centerX + Math.cos(angle) * r;
+    const y = centerY + Math.sin(angle) * r;
+    const cloudRadius = 8 + Math.random() * 6;
+    elements.push({ type: "cloud", x, y, cloudRadius });
+  }
+
+  return elements;
+}
+
+
+
+
+
+
+function drawDayBackground(ctx, centerX, centerY, radius, dayStartAngle, dayAngle, now, sunriseMinutes, sunsetMinutes) {
+
+ const currentTime = Date.now();
+  if (currentTime - lastDayUpdate > 5000 || dayBackgroundCache.length === 0) {
+    dayBackgroundCache = generateDayBackground(centerX, centerY, radius, dayStartAngle, dayAngle);
+    lastDayUpdate = currentTime;
+  }
+
+  ctx.save();
+
+  // הגדרת תחום חלק היום
+
+// הגדר קליפ — רק תחום היום
+ctx.beginPath();
+ctx.moveTo(centerX, centerY);
+ctx.arc(centerX, centerY, radius, dayStartAngle, dayAngle);
+ctx.closePath();
+ctx.clip();
+
+  // ☀️ מחשוב גוון אדמדם לפי זריחה/שקיעה
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const fadeRange = 30;
+  let fadeAmount = 0;
+
+  if (currentMinutes >= (sunriseMinutes - fadeRange) && currentMinutes <= (sunriseMinutes + fadeRange)) {
+    fadeAmount = 1 - Math.abs(currentMinutes - sunriseMinutes) / fadeRange;
+  }
+  if (currentMinutes >= (sunsetMinutes - fadeRange) && currentMinutes <= (sunsetMinutes + fadeRange)) {
+    fadeAmount = Math.max(fadeAmount, 1 - Math.abs(currentMinutes - sunsetMinutes) / fadeRange);
+  }
+
+  // ☀️ גרדיאנט שמש
+
+// צייר את הרקע על כל העיגול (או אפילו כל הקנבס)
+const gradient = ctx.createRadialGradient(centerX, centerY, radius * 0.1, centerX, centerY, radius);
+gradient.addColorStop(0, "#fffbe6");
+gradient.addColorStop(0.5, "#ffe57f");
+gradient.addColorStop(1, "#ffd86b");
+
+ctx.fillStyle = gradient;
+ctx.beginPath();
+ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI); // מצייר הכל!
+ctx.fill();
+
+
+  // ☁️ ציור עננים
+  ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+  for (const el of dayBackgroundCache) {
+    if (el.type === "cloud") {
+      for (let j = 0; j < 3; j++) {
+        ctx.beginPath();
+        ctx.arc(el.x + j * el.cloudRadius * 0.7, el.y, el.cloudRadius, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+  }
+
+  ctx.restore();
+}
+
+
+//--------------------------------------------------------------------------------------------------------------------
+  function drawClock() {
+//---------------------------------------------------------------------------------------------------------
+  updateDateIfAuto();
+  if (!isManualDate && !document.getElementById("dateInput").value && dateStr !== lastDrawnDateStr){
+  document.getElementById("dateInput").value = dateStr;
+  lastDrawnDateStr = dateStr;
+  console.log("עבר יום - תאריך עודכן אוטומטית:", dateStr);
+}
+  
+  //const dateStr = document.getElementById("dateInput").value || new Date().toISOString().split('T')[0];
+  document.getElementById("dateInput").addEventListener("change", () => {
+  isManualDate = true;
+});
+   // בדוק אם התאריך השתנה מאז הפעם הקודמת
+const now = getCurrentTime();
+const dateStr = now.toISOString().split('T')[0];
+const zmanData = getZmanimForDate(dateStr);  // שולח string כמו שהפונקציה מצפה
+
+
+
+  
+
+  const sunrise = zmanData.sunrise;
+  const sunset = zmanData.sunset;
+  const alos = zmanData.alos;
+const lat = parseFloat(document.getElementById("latInput").value) || 31.9;
+const lon = parseFloat(document.getElementById("lonInput").value) || 35.0;
+const zmanimMGA = getMagenAvrahamZmanim(dateStr, lat, lon);
+
+
+
+
+      const nowMins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+
+      // עדכון תאריך עברי
+     const hebrewDate = getHebrewDate(dateStr);
+     // עדכון תאריך עברי ולועזי עם יום השבוע
+const hebrewDayOfWeek = getHebrewDayOfWeek(dateStr);
+const gregorianDate = new Date(dateStr).toLocaleDateString('he-IL');
+document.getElementById("hebrewDate").textContent = `📅 ${hebrewDate} - יום ${hebrewDayOfWeek} | ${gregorianDate}`;
+
+         
+      const dayLength = sunset - sunrise;
+      const nightLength = 1440 - dayLength;
+      const dayAngle = (dayLength / 1440) * 2 * Math.PI;
+      const nightAngle = 2 * Math.PI - dayAngle;
+      
+      // זווית התחלת היום (חצות למעלה)
+      const dayStartAngle = -Math.PI / 2 - (dayAngle / 2);
+      const dayEndAngle = dayStartAngle + dayAngle;
+      
+     
+
+
+// ציור עלות השחר (חלק מיוחד בסוף הלילה)
+const alosLength = Math.abs(sunrise - alos); // אורך עלות השחר בדקות
+const alosAngle = (alosLength / 1440) * 2 * Math.PI; // זווית עלות השחר
+const alosStartAngle = dayStartAngle - alosAngle; // התחלת עלות השחר
+
+
+
+// ציור אזור זמן שמע (מהנץ עד זמן שמע)
+const rabeinuTam = sunset + 72;
+const zmanim = calculateZmanim(sunrise, sunset, alos, rabeinuTam);
+const shemaTime = zmanim.sofZmanShema;
+const shemaLength = shemaTime - sunrise; // אורך זמן שמע בדקות
+const shemaAngle = (shemaLength / dayLength) * dayAngle; // זווית זמן שמע
+
+
+
+// ציור אזור ר"ת (72 דקות אחרי שקיעה)
+const rabeinuTamLength = 72; // 72 דקות
+const rabeinuTamAngle = (rabeinuTamLength / 1440) * 2 * Math.PI;
+const rabeinuTamStartAngle = dayEndAngle; // מתחיל מסוף היום
+
+
+
+// פס ר"ת
+const rabeinuTamMarkAngle = rabeinuTamStartAngle + (rabeinuTamAngle );
+
+	////////-----------=------------------------=-----------------------------------------------------------------
+			const canvas = document.getElementById("clockCanvas");
+            const ctx = canvas.getContext("2d");
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = Math.min(centerX, centerY) - 30;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // יצירת gradient רדיאלי לרקע
+            const bgGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+            bgGradient.addColorStop(0, "#f8f9fa");
+            bgGradient.addColorStop(0.7, "#e9ecef");
+            bgGradient.addColorStop(1, "#dee2e6");
+            
+            // רקע עיגול עם צל פנימי
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = bgGradient;
+            ctx.fill();
+            
+            // צל פנימי
+            ctx.save();
+            ctx.clip();
+            const shadowGradient = ctx.createRadialGradient(centerX, centerY, radius * 0.8, centerX, centerY, radius);
+            shadowGradient.addColorStop(0, "rgba(0, 0, 0, 0)");
+            shadowGradient.addColorStop(1, "rgba(0, 0, 0, 0.2)");
+            ctx.fillStyle = shadowGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+            
+            // דמה נתונים לדוגמה
+			
+		
+            
+            // חישוב זוויות
+        
+            
+            // ציור חלק היום עם gradient מתקדם
+            const dayGradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            dayGradient.addColorStop(0, "#ffd89b");
+            dayGradient.addColorStop(0.5, "#19547b");
+            dayGradient.addColorStop(1, "#ffd89b");
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.arc(centerX, centerY, radius, dayStartAngle, dayEndAngle);
+            ctx.closePath();
+            ctx.fillStyle = dayGradient;
+            ctx.fill();
+			
+			// ☀️ ציור רקע יום חדשני
+
+// אם sunrise ו־sunset הם במספר דקות (ולא Date):
+drawDayBackground(ctx, centerX, centerY, radius, dayStartAngle, dayAngle, now, zmanData.sunrise, zmanData.sunset);
+
+// אם הם מסוג Date, תשתמש ב:
+//drawDayBackground(ctx, centerX, centerY, radius, dayStartAngle, dayAngle, now,
+ // toMinutesSinceMidnight(zmanData.sunrise),
+ // toMinutesSinceMidnight(zmanData.sunset));
+			// 🎆 ציור כוכבים קטנים באזור הלילה
+
+		function generateStars(centerX, centerY, radius, dayEndAngle, nightAngle) {
+  const stars = [];
+  for (let i = 0; i < 80; i++) {
+    const angle = Math.random() * nightAngle + dayEndAngle;
+    const r = Math.random() * radius * 0.95;
+    const x = centerX + Math.cos(angle) * r;
+    const y = centerY + Math.sin(angle) * r;
+    const size = Math.random() * 1.5 + 0.5;
+    const opacity = Math.random() * 0.6 + 0.4;
+    stars.push({ x, y, size, opacity });
+  }
+  return stars;
+}
+
+// ציור חלק הלילה עם gradient
+const nightGradient1 = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+nightGradient1.addColorStop(0, "#2c3e50");
+nightGradient1.addColorStop(0.5, "#34495e");
+nightGradient1.addColorStop(1, "#2c3e50");
+
+ctx.beginPath();
+ctx.moveTo(centerX, centerY);
+ctx.arc(centerX, centerY, radius, dayEndAngle, dayStartAngle + 2 * Math.PI);
+ctx.closePath();
+ctx.fillStyle = nightGradient1;
+ctx.fill();
+
+// 🎆 ציור כוכבים קטנים באזור הלילה — כל 5 שניות
+const currentTime = Date.now();
+if (currentTime - lastStarsUpdate > 5000 || starField.length === 0) {
+  starField = generateStars(centerX, centerY, radius, dayEndAngle, nightAngle);
+  lastStarsUpdate = currentTime;
+}
+
+ctx.save();
+ctx.beginPath();
+ctx.moveTo(centerX, centerY);
+ctx.arc(centerX, centerY, radius, dayEndAngle, dayStartAngle + 2 * Math.PI);
+ctx.closePath();
+ctx.clip();
+
+for (const star of starField) {
+  ctx.beginPath();
+  ctx.arc(star.x, star.y, star.size, 0, 2 * Math.PI);
+  ctx.fillStyle = `rgba(255, 255, 255, ${star.opacity})`;
+  ctx.fill();
+}
+ctx.restore();
+            
+			
+			// === ציור טקסט "D&פ" יפה וממוקם במרכז השעון ===
+ctx.save();
+const logoText = "פ&ד";
+const fontSize = 20;
+ctx.font = `bold ${fontSize}px 'Satisfy', cursive`;
+
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+
+// טיפה מתחת למרכז
+const logoX = centerX;
+const logoY = centerY-70;
+
+// גרדיאנט צבע אופקי
+const gradient11 = ctx.createLinearGradient(logoX - 60, logoY, logoX + 60, logoY);
+gradient11.addColorStop(0, "#00c6ff");  // תכלת
+gradient11.addColorStop(1, "#0072ff");  // כחול כהה
+
+ctx.fillStyle = gradient11;
+ctx.shadowColor = "rgba(0, 0, 0, 0.4)";
+ctx.shadowBlur = 8;
+ctx.shadowOffsetY = 2;
+
+ctx.fillText(logoText, logoX, logoY);
+ctx.restore();
+			
+		
+			
+			
+            // ציור שעות עם עיצוב מתקדם
+            drawAdvancedHours(ctx, centerX, centerY, radius, dayStartAngle, dayEndAngle, dayAngle, nightAngle);
+            
+            
+            
+            // ציור מחוג מתקדם
+            drawAdvancedHand(ctx, centerX, centerY, radius, nowMins, sunrise, sunset, dayStartAngle, dayAngle, nightAngle, dayEndAngle);
+            
+            // עדכון אינדיקטור החלקים
+            updatePartsIndicator(nowMins, sunrise, sunset);
+
+
+
+// פס עלות השחר
+const alosMarkAngle = alosStartAngle ; // באמצע עלות השחר
+drawSpecialMark(ctx, centerX, centerY, radius, alosMarkAngle, 'עלות השחר', "#ffffff");
+// פס עלות השחר
+//const alosMarkAngle = alosStartAngle; // בתחילת עלות השחר
+//drawSpecialMark(ctx, centerX, centerY, radius, alosMarkAngle, 'עלות השחר', '#8A2BE2');
+   
+
+      // ציור שעות הלכה - 12 שעות יום ו-12 שעות לילה
+      for (let i = 1; i <= 12; i++) {
+        // שעות יום (1-12)
+        const dayHourAngle = dayStartAngle + (dayAngle / 12) * i;
+        drawHourMark(ctx, centerX, centerY, radius, dayHourAngle, i, "#8B4513");
+        
+        // שעות לילה (1-12) - מתחילות אחרי סוף היום
+        const nightHourAngle = dayEndAngle + (nightAngle / 12) * i;
+        drawHourMark(ctx, centerX, centerY, radius, nightHourAngle, i, "#F0F8FF");
+      }
+
+      
+      // ציור זמנים מיוחדים
+//const rabeinuTam = sunset + 72;
+ //     const zmanim = calculateZmanim(sunrise, sunset, alos, rabeinuTam);///////////////////////////////////
+      const displayZmanim = {
+  alosHashachar: fromMinutes(alos),
+  hanetzHachama: fromMinutes(sunrise),
+  sofZmanShema: fromMinutes(zmanim.sofZmanShema),
+  sofZmanTefila: fromMinutes(zmanim.sofZmanTefila),
+  chatzotYom: fromMinutes(zmanim.chatzotYom),
+  minchaKetana: fromMinutes(zmanim.minchaKetana),
+  plagHamincha: fromMinutes(zmanim.plagHamincha),
+  shkiatHachama: fromMinutes(sunset),
+  chatzotLyla: fromMinutes(zmanim.chatzotLyla)
+};      
+
+      const specialTimes = [
+        { name: 'שמע', time: zmanim.sofZmanShema, color: '#FF6347' },
+ { name: 'שמע מג״א', time: zmanimMGA.sofZmanShema, color: '#66CDAA' },
+ 
+        { name: 'תפילה', time: zmanim.sofZmanTefila, color: '#32CD32' },
+        { name: 'חצות', time: zmanim.chatzotYom, color: '#FF1493' },
+        { name: 'מ.ק', time: zmanim.minchaKetana, color: '#9370DB' },
+        { name: 'פלג', time: zmanim.plagHamincha, color: '#FF8C00' }
+      ];
+      
+      specialTimes.forEach(({ name, time, color }) => {
+        if (time >= sunrise && time <= sunset) {
+          const pct = (time - sunrise) / dayLength;
+          const angle = dayStartAngle + dayAngle * pct;
+          drawSpecialMark(ctx, centerX, centerY, radius, angle, name, color);
+        }
+      });
+      
+	  
+      // ציור חצות לילה (שעה 6 של הלילה)
+      const chatzotLaylaAngle = dayEndAngle + (nightAngle / 2);
+      drawSpecialMark(ctx, centerX, centerY, radius, chatzotLaylaAngle, 'חצות', '#FF1493');
+      
+      // ציור מחוג הזמן הנוכחי
+      let currentAngle;
+      if (nowMins >= sunrise && nowMins < sunset) {
+        // זמן יום
+        const pct = (nowMins - sunrise) / dayLength;
+        currentAngle = dayStartAngle + dayAngle * pct;
+      } else {
+        // זמן לילה
+        const nightStart = sunset;
+        const nightNow = nowMins >= sunset ? nowMins : nowMins + 1440;
+        const pct = (nightNow - nightStart) / nightLength;
+        currentAngle = dayEndAngle + nightAngle * pct;
+      }
+      
+const totalParts = 1080;
+const isDayTime = nowMins >= sunrise && nowMins < sunset;
+const zmanList = [
+  { name: 'שמע', time: zmanim.sofZmanShema },
+  { name: 'תפילה', time: zmanim.sofZmanTefila },
+  { name: 'חצות', time: zmanim.chatzotYom }
+];
+
+let currentTemporalTime;
+let currentParts;
+let targetAngle = null;
+
+// חישוב הזמן הזמני והחלקים (ליום או ללילה)
+if (isDayTime) {
+  const dayLength = sunset - sunrise;
+  const minutesFromSunrise = nowMins - sunrise;
+  currentTemporalTime = (minutesFromSunrise / dayLength) * 12;
+  currentParts = Math.floor((currentTemporalTime % 1) * 1080);
+} else {
+  const nightLength = 1440 - (sunset - sunrise);
+  const nightNow = nowMins >= sunset ? nowMins : nowMins + 1440;
+  const minutesFromNightStart = nightNow - sunset;
+  currentTemporalTime = (minutesFromNightStart / nightLength) * 12;
+  currentParts = Math.floor((currentTemporalTime % 1) * 1080);
+}
+	    
+			
+   
+	 drawClockHand(ctx, centerX, centerY, radius - 40, currentAngle);
+	 drawSpecialMark(ctx, centerX, centerY, radius, rabeinuTamMarkAngle, 'ר"ת', "#ffffff");
+      
+      // עדכון זמן דיגיטלי
+      const timeStr = now.toLocaleTimeString('he-IL');
+      document.getElementById("digitalTime").textContent = timeStr;
+      
+      // עדכון זמן הבא
+      updateNextZman(zmanim, nowMins);
+      updateZmanimList(zmanim);
+      updateHourInfo(sunrise, sunset);
+    
+ 
+	  
+	
+
+
+// === ריבוע מתקצר בתוך העיגול עם fade-in ו-pulse + צבע משתנה לפי זמן ===
+
+ const specialZmanim = [
+    { name: "עלות השחר", time: alos },
+    { name: "הנץ החמה", time: zmanim.hanetzHachama },
+   { name: "שמע מג''א", time: zmanimMGA.sofZmanShema },
+    { name: "שמע", time: zmanim.sofZmanShema },
+    { name: "תפילה מג''א", time: zmanimMGA.sofZmanTefila },
+    { name: "תפילה", time: zmanim.sofZmanTefila },
+    { name: "חצות היום", time: zmanim.chatzotYom },
+    { name: "מנחה קטנה", time: zmanim.minchaKetana },
+    { name: "פלג המנחה", time: zmanim.plagHamincha },
+    { name: "שקיעת החמה", time: zmanim.shkiatHachama },
+    { name: "רבינו תם", time: rabeinuTam },
+    { name: "חצות הלילה", time: zmanim.chatzotLyla }
+  ];
+
+let activeZman = null;
+let zmanDiff = null;
+
+for (const z of specialZmanim) {
+  const diff = z.time - nowMins;
+  if (diff > 0 && diff <= 10) {
+    activeZman = z;
+    zmanDiff = diff;
+    break;
+  }
+}
+
+if (activeZman) {
+  const barWidth = radius * 1.2;
+  const barHeight = 28;
+  const barX = centerX - barWidth / 2;
+  const barY = centerY + radius * 0.4;
+
+  const pct = zmanDiff / 10;
+  const filledWidth = barWidth * pct;
+
+  // אפקט fade-in: שקיפות עולה ככל שמתקרבים
+  const alpha = 1 - Math.max(0, (zmanDiff - 9.5) / 0.5); // תוך חצי דקה נהיה לגמרי אטום
+
+  // אפקט pulse: שינוי קל בגובה בר במרווח דקה
+  const pulse = 1 + 0.03 * Math.sin(Date.now() / 300);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // רקע אפור שקוף
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, barWidth, barHeight * pulse, 14);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+  ctx.fill();
+
+  // צבע פנימי: כחול → אדום אם נשאר ≤ 3 דקות
+  let gradient = ctx.createLinearGradient(barX, barY, barX + filledWidth, barY);
+  if (zmanDiff <= 3) {
+    gradient.addColorStop(0, "#ff5e5e");
+    gradient.addColorStop(1, "#cc0000");
+  } else {
+    gradient.addColorStop(0, "#00f260");
+    gradient.addColorStop(1, "#0575e6");
+  }
+
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, filledWidth, barHeight * pulse, 14);
+  ctx.fillStyle = gradient;
+  ctx.fill();
+
+  // טקסט לבן באמצע
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 16px 'Segoe UI', Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`${Math.ceil(zmanDiff)} דקות עד סוף זמן ${activeZman.name}`,
+               barX + barWidth / 2, barY + (barHeight * pulse) / 2);
+
+  ctx.restore();
+}
+
+function playNiceBeep() {
+  const context = new (window.AudioContext || window.webkitAudioContext)();
+  const now = context.currentTime;
+
+  const gain = context.createGain();
+  gain.connect(context.destination);
+  gain.gain.setValueAtTime(0.5, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 1); // דעיכה עדינה
+
+  // אוסצילטור ראשון – תו בסיס
+  const osc1 = context.createOscillator();
+  osc1.type = 'sine';
+  osc1.frequency.setValueAtTime(880, now); // A5
+  osc1.connect(gain);
+  osc1.start(now);
+  osc1.stop(now + 1);
+
+  // אוסצילטור שני – תו נוסף להרמוניה
+  const osc2 = context.createOscillator();
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(1320, now); // E6 – תו חמישי
+  osc2.connect(gain);
+  osc2.start(now);
+  osc2.stop(now + 1);
+}
+
+for (const z of specialZmanim) {
+  if (Math.abs(nowMins - z.time) < 0.05 && lastZmanAlerted !== z.name)  {
+    playNiceBeep(300, 880, 0.5); // אפשר לשנות תווים אם תרצה צליל אחר
+    lastZmanAlerted = z.name;
+    break;
+  }
+}
+
+
+
+	  drawTemporalClock();
+
+      
+      updateTimeBox(sunrise, sunset, nowMins);
+
+		 // ציור תיבה דיגיטלית יפה במרכז השעון
+// מיקום בזווית למעלה (שליש גובה)
+const boxRadiusFactor = -0.25; // כמה רחוק ממרכז – 0.0 = במרכז, 1.0 = בשפה
+const angle = -Math.PI / 2; // למעלה
+const boxCenterX = centerX + Math.cos(angle) * radius * boxRadiusFactor;
+const boxCenterY = centerY + Math.sin(angle) * radius * boxRadiusFactor;
+
+const boxW = 100;
+const boxH = 30;
+const boxX = boxCenterX - boxW / 2;
+const boxY = boxCenterY - boxH / 2;
+const borderRadius = 10;
+
+// גרדיאנט פנימי יפהפה
+const gradient = ctx.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+gradient.addColorStop(0, '#3498db');
+gradient.addColorStop(1, '#9b59b6');
+
+// רקע עם פינות מעוגלות
+ctx.beginPath();
+ctx.moveTo(boxX + borderRadius, boxY);
+ctx.lineTo(boxX + boxW - borderRadius, boxY);
+ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + borderRadius);
+ctx.lineTo(boxX + boxW, boxY + boxH - borderRadius);
+ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - borderRadius, boxY + boxH);
+ctx.lineTo(boxX + borderRadius, boxY + boxH);
+ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - borderRadius);
+ctx.lineTo(boxX, boxY + borderRadius);
+ctx.quadraticCurveTo(boxX, boxY, boxX + borderRadius, boxY);
+ctx.closePath();
+
+ctx.fillStyle = gradient;
+ctx.fill();
+
+ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+ctx.lineWidth = 2;
+ctx.stroke();
+
+ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
+ctx.shadowBlur = 12;
+ctx.shadowOffsetX = 0;
+ctx.shadowOffsetY = 4;
+
+// ציור השעה בתוך התיבה
+ctx.fillStyle = "#ffffff";
+ctx.font = "bold 23px 'Segoe UI', Arial";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText(now.toLocaleTimeString('he-IL'), boxCenterX, boxCenterY);
+
+ctx.restore();
+
+}
+
+
+
+let secondaryStars = [];
+let lastSecondaryStarUpdate = 0;
+let secondaryClouds = [];
+let lastSecondaryDayUpdate = 0;
+
+function drawSecondaryBackground(ctx, type, centerX, centerY, radius, now, sunriseMin, sunsetMin) {
+  ctx.save();
+
+  // תחום עיגול שלם
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+  ctx.closePath();
+  ctx.clip();
+
+  if (type === "day") {
+    // רקע יום – כל 5 שניות עננים
+    const currentTime = Date.now();
+    if (currentTime - lastSecondaryDayUpdate > 5000 || secondaryClouds.length === 0) {
+      secondaryClouds = [];
+      for (let i = 0; i < 5; i++) {
+        const angle = Math.random() * 2 * Math.PI;
+        const r = radius * (0.5 + Math.random() * 0.4);
+        const x = centerX + Math.cos(angle) * r;
+        const y = centerY + Math.sin(angle) * r;
+        const size = 6 + Math.random() * 5;
+        secondaryClouds.push({ x, y, size });
+      }
+      lastSecondaryDayUpdate = currentTime;
+    }
+
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const fadeRange = 30;
+    let fadeAmount = 0;
+
+    if (currentMinutes >= (sunriseMin - fadeRange) && currentMinutes <= (sunriseMin + fadeRange)) {
+      fadeAmount = 1 - Math.abs(currentMinutes - sunriseMin) / fadeRange;
+    }
+    if (currentMinutes >= (sunsetMin - fadeRange) && currentMinutes <= (sunsetMin + fadeRange)) {
+      fadeAmount = Math.max(fadeAmount, 1 - Math.abs(currentMinutes - sunsetMin) / fadeRange);
+    }
+
+    const gradient = ctx.createRadialGradient(centerX, centerY, radius * 0.1, centerX, centerY, radius);
+    gradient.addColorStop(0, "#fffbe6");
+    gradient.addColorStop(0.5, "#ffe57f");
+    gradient.addColorStop(1, fadeAmount > 0 ? `rgba(255, 100, 50, ${fadeAmount})` : "#ffd86b");
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    // עננים
+    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    for (const cloud of secondaryClouds) {
+      for (let j = 0; j < 3; j++) {
+        ctx.beginPath();
+        ctx.arc(cloud.x + j * cloud.size * 0.6, cloud.y, cloud.size, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+
+  } else if (type === "night") {
+    // רקע לילה עם כוכבים
+    const currentTime = Date.now();
+    if (currentTime - lastSecondaryStarUpdate > 5000 || secondaryStars.length === 0) {
+      secondaryStars = [];
+      for (let i = 0; i < 70; i++) {
+        const angle = Math.random() * 2 * Math.PI;
+        const r = Math.random() * radius;
+        const x = centerX + Math.cos(angle) * r;
+        const y = centerY + Math.sin(angle) * r;
+        const size = Math.random() * 1.5 + 0.5;
+        const opacity = Math.random() * 0.5 + 0.5;
+        secondaryStars.push({ x, y, size, opacity });
+      }
+      lastSecondaryStarUpdate = currentTime;
+    }
+
+    const nightGradient = ctx.createLinearGradient(0, 0, ctx.canvas.width, ctx.canvas.height);
+    nightGradient.addColorStop(0, "#1c1f2a");
+    nightGradient.addColorStop(1, "#2a3d55");
+    ctx.fillStyle = nightGradient;
+    ctx.fill();
+
+    for (const star of secondaryStars) {
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, star.size, 0, 2 * Math.PI);
+      ctx.fillStyle = `rgba(255,255,255,${star.opacity})`;
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+}
+        
+        // פונקציה לציור העיגול הזמני המשופר
+function drawTemporalClock() {
+  const dateStr = document.getElementById("dateInput").value || new Date().toISOString().split('T')[0];
+  const zmanData = getZmanimForDate(dateStr);
+  const sunrise = zmanData.sunrise;
+  const sunset = zmanData.sunset;
+  const now = getCurrentTime();
+  const nowMins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const alos = zmanData.alos;
+
+  const canvas = document.getElementById("temporalClock");
+  const ctx = canvas.getContext("2d");
+  const centerX = canvas.width / 2;
+  const centerY = canvas.height / 2;
+  const radius = Math.min(centerX, centerY) - 30;
+  
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  // קביעה אם יום או לילה
+  const isDay = nowMins >= sunrise && nowMins < sunset;
+  const title = document.getElementById("temporalClockTitle");
+  const bgGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+
+ if (isDay) {
+    title.textContent = "שעות זמניות - יום";
+    // רקע יום
+	
+	 // רקע דינמי
+            
+            
+                bgGradient.addColorStop(0, "#fff8e1");
+                bgGradient.addColorStop(0.7, "#ffecb3");
+                bgGradient.addColorStop(1, "#ffd54f");
+                document.getElementById("temporalClockTitle").textContent = "שעות זמניות - יום";
+         // רקע עיגול
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = bgGradient;
+            ctx.fill();
+            
+            // צל פנימי מתקדם
+            ctx.save();
+            ctx.clip();
+            const shadowGradient = ctx.createRadialGradient(centerX, centerY, radius * 0.6, centerX, centerY, radius);
+            shadowGradient.addColorStop(0, "rgba(0, 0, 0, 0)");
+            shadowGradient.addColorStop(1, isDay ? "rgba(255, 152, 0, 0.3)" : "rgba(0, 0, 0, 0.5)");
+            ctx.fillStyle = shadowGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+
+		
+		
+            
+          			
+ // ציור אזור זמן שמע בשעון הזמני
+
+  
+const lat = parseFloat(document.getElementById("latInput").value) || 31.9;
+const lon = parseFloat(document.getElementById("lonInput").value) || 35.0;
+const zmanimMGA = getMagenAvrahamZmanim(dateStr, lat, lon);
+const rabeinuTam = sunset + 72;
+const zmanim = calculateZmanim(sunrise, sunset, alos, rabeinuTam);//////////////////////////////
+const specialDayTimes = [
+    { name: 'שמע', time: zmanim.sofZmanShema, color: '#FF6347' },
+  { name: 'שמע מג״א', time: zmanimMGA.sofZmanShema, color: '#66CDAA' },
+    { name: 'תפילה', time: zmanim.sofZmanTefila, color: '#32CD32' },
+    { name: 'חצות', time: zmanim.chatzotYom, color: '#FF1493' },
+    { name: 'מ.ק', time: zmanim.minchaKetana, color: '#9370DB' },
+    { name: 'פלג', time: zmanim.plagHamincha, color: '#FF8C00' }
+  ];    
+const dayLength = sunset - sunrise;
+const shemaTime = zmanim.sofZmanShema;
+const shemaProgress = (shemaTime - sunrise) / dayLength;
+const shemaAngle = shemaProgress * 2 * Math.PI - (Math.PI / 2);
+ctx.beginPath();
+ctx.moveTo(centerX, centerY);
+ctx.arc(centerX, centerY, radius - 10, -(Math.PI / 2), shemaAngle);
+ctx.closePath();
+ctx.fillStyle = "#FFA500"; // כתום לזמן שמע
+ctx.fill();
+ctx.strokeStyle = "#FF8C00";
+ctx.lineWidth = 2;
+ctx.stroke();
+//===================================================================
+
+const innerRadius = radius * 0.9; // או כל גודל שמתאים לך
+
+drawSecondaryBackground(ctx, "day", centerX, centerY, innerRadius, now, zmanData.sunrise, zmanData.sunset);
+
+// === ציור טקסט "D&פ" יפה וממוקם במרכז השעון ===
+ctx.save();
+const logoText = "פ&ד";
+const fontSize = 20;
+ctx.font = `bold ${fontSize}px 'Satisfy', cursive`;
+
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+
+// טיפה מתחת למרכז
+const logoX = centerX;
+const logoY = centerY-70;
+
+// גרדיאנט צבע אופקי
+const gradient11 = ctx.createLinearGradient(logoX - 60, logoY, logoX + 60, logoY);
+gradient11.addColorStop(0, "#00c6ff");  // תכלת
+gradient11.addColorStop(1, "#0072ff");  // כחול כהה
+
+ctx.fillStyle = gradient11;
+ctx.shadowColor = "rgba(0, 0, 0, 0.4)";
+ctx.shadowBlur = 8;
+ctx.shadowOffsetY = 2;
+
+ctx.fillText(logoText, logoX, logoY);
+ctx.restore();
+			
+
+//===================================================================
+
+	
+	// ציור זמנים מיוחדים בעיגול הזמני של היום
+specialDayTimes.forEach(({ name, time, color }) => {
+  if (time >= sunrise && time <= sunset) {
+    const dayLength = sunset - sunrise;
+    const minutesFromSunrise = time - sunrise;
+    const pct = minutesFromSunrise / dayLength;
+    const angle = (pct * 2 * Math.PI) - (Math.PI / 2);
+
+    const x1 = centerX + Math.cos(angle) * (radius - 30);
+    const y1 = centerY + Math.sin(angle) * (radius - 30);
+    const x2 = centerX + Math.cos(angle) * (radius - 5);
+    const y2 = centerY + Math.sin(angle) * (radius - 5);
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    const textX = centerX + Math.cos(angle) * (radius - 50);
+    const textY = centerY + Math.sin(angle) * (radius - 50);
+
+    ctx.fillStyle = color;
+    ctx.font = "bold 18px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(name, textX, textY);
+  }
+});  
+
+  
+  
+
+
+    //const dayLength = sunset - sunrise;
+    const minutesFromSunrise = nowMins - sunrise;
+    const temporalTime = (minutesFromSunrise / dayLength) * 12;
+    const temporalHour = Math.floor(temporalTime) + 1; // שעה 1-12
+    const hourProgress = temporalTime % 1;
+    const parts = Math.floor(hourProgress * 1080);
+
+
+    drawTemporalHours(ctx, centerX, centerY, radius, "#8B4513", "#DAA520");
+    drawTemporalHands(ctx, centerX, centerY, radius, temporalHour, parts, "#FF4500", "#DC143C");
+	
+        // ציור שעות זמניות עם עיצוב מתקדם
+            drawTemporalHours(ctx, centerX, centerY, radius, isDay);
+            
+            // ציור מחוגים זמניים
+            drawTemporalHands(ctx, centerX, centerY, radius, nowMins, sunrise, sunset, isDay);
+            
+            // עדכון אינדיקטור החלקים הזמני
+            updateTemporalPartsIndicator(nowMins, sunrise, sunset, isDay);
+
+	// === תיבת טקסט מודרנית לשעה זמנית וחלקים ===
+ctx.save();
+const boxW = 100;
+const boxH = 40;
+const boxRadius = 10;
+const boxX = centerX - boxW / 2;
+const boxY = centerY + radius * 0.15; // מעט מתחת למרכז
+
+// גרדיאנט רקע יפהפה
+const boxGradient = ctx.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+boxGradient.addColorStop(0, "#6a11cb");
+boxGradient.addColorStop(1, "#2575fc");
+
+// ציור רקע עם פינות מעוגלות
+ctx.beginPath();
+ctx.moveTo(boxX + boxRadius, boxY);
+ctx.lineTo(boxX + boxW - boxRadius, boxY);
+ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + boxRadius);
+ctx.lineTo(boxX + boxW, boxY + boxH - boxRadius);
+ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - boxRadius, boxY + boxH);
+ctx.lineTo(boxX + boxRadius, boxY + boxH);
+ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - boxRadius);
+ctx.lineTo(boxX, boxY + boxRadius);
+ctx.quadraticCurveTo(boxX, boxY, boxX + boxRadius, boxY);
+ctx.closePath();
+
+ctx.fillStyle = boxGradient;
+ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
+ctx.shadowBlur = 12;
+ctx.fill();
+
+// טקסט: שעה זמנית וחלקים
+ctx.fillStyle = "#ffffff";
+ctx.font = "bold 15px 'Segoe UI', Arial";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText(`שעה זמנית: ${temporalHour-1}`, centerX, boxY +15);
+ctx.font = "14px 'Segoe UI', Arial";
+ctx.fillText(`חלקים: ${parts}`, centerX, boxY + 30);
+ctx.restore();
+
+
+            
+    
+  } else {
+  
+    
+    const nightLength = 1440 - (sunset - sunrise);
+    const nightStart = sunset;
+    const nightNow = nowMins >= sunset ? nowMins : nowMins + 1440;
+    const minutesFromNightStart = nightNow - nightStart;
+    const temporalTime = (minutesFromNightStart / nightLength) * 12;
+    const temporalHour = Math.floor(temporalTime) + 1; // שעה 1-12
+    const hourProgress = temporalTime % 1;
+    const parts = Math.floor(hourProgress * 1080);
+	
+           
+                bgGradient.addColorStop(0, "#1a1a2e");
+                bgGradient.addColorStop(0.7, "#16213e");
+                bgGradient.addColorStop(1, "#0f3460");
+                document.getElementById("temporalClockTitle").textContent = "שעות זמניות - לילה";
+				 // רקע עיגול
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = bgGradient;
+            ctx.fill();
+            
+            // צל פנימי מתקדם
+            ctx.save();
+            ctx.clip();
+            const shadowGradient = ctx.createRadialGradient(centerX, centerY, radius * 0.6, centerX, centerY, radius);
+            shadowGradient.addColorStop(0, "rgba(0, 0, 0, 0)");
+            shadowGradient.addColorStop(1, isDay ? "rgba(255, 152, 0, 0.3)" : "rgba(0, 0, 0, 0.5)");
+            ctx.fillStyle = shadowGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+
+		
+		
+   
+//===============================================
+// ציור אזור ר"ת בשעון הזמני של הלילה
+const rabeinuTamLengthNight = 72; // 72 דקות
+const rabeinuTamAngleNight = (rabeinuTamLengthNight / nightLength) * 2 * Math.PI;
+
+ctx.beginPath();
+ctx.moveTo(centerX, centerY);
+ctx.arc(centerX, centerY, radius - 10, -(Math.PI / 2), -(Math.PI / 2) + rabeinuTamAngleNight);
+ctx.closePath();
+ctx.fillStyle = "#6A0DAD";// סגול כהה כמו עלות השחר
+ctx.fill();
+ctx.strokeStyle = "#A020F0";
+ctx.lineWidth = 2;
+ctx.stroke();
+
+
+
+ 
+ 
+  // ציור עלות השחר על השעון הזמני של הלילה
+
+  const alosLengthNight = Math.abs(sunrise - alos); // אורך עלות השחר  ////// //////////////////////////////
+  const alosAngleNight = (alosLengthNight / nightLength) * 2 * Math.PI;
+  
+  // חלק עלות השחר (בסוף הלילה)
+  const alosStartAngleNight = 2 * Math.PI - alosAngleNight - (Math.PI / 2);
+  
+  
+   ctx.beginPath();
+  ctx.moveTo(centerX, centerY);
+  ctx.arc(centerX, centerY, radius - 10, alosStartAngleNight, 2 * Math.PI - (Math.PI / 2));
+  ctx.closePath();
+  ctx.fillStyle = "#4B0082"; // סגול כהה לעלות השחר
+  ctx.fill();
+  ctx.strokeStyle = "#8A2BE2";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  
+  
+  
+      const innerRadius = radius * 0.9; // או כל גודל שמתאים לך
+
+drawSecondaryBackground(ctx, "night", centerX, centerY, innerRadius, now, zmanData.sunrise, zmanData.sunset);    
+
+// פס ר"ת בשעון הזמני
+const rabeinuTamMarkNight = -(Math.PI / 2) + (rabeinuTamAngleNight);
+const rtX1 = centerX + Math.cos(rabeinuTamMarkNight) * (radius - 30);
+const rtY1 = centerY + Math.sin(rabeinuTamMarkNight) * (radius - 30);
+const rtX2 = centerX + Math.cos(rabeinuTamMarkNight) * (radius - 5);
+const rtY2 = centerY + Math.sin(rabeinuTamMarkNight) * (radius - 5);
+
+
+ctx.beginPath();
+ctx.moveTo(rtX1, rtY1);
+ctx.lineTo(rtX2, rtY2);
+ctx.strokeStyle = '#DAA520';
+ctx.lineWidth = 3;
+ctx.stroke();
+// שם ר"ת
+const rtTextX = centerX + Math.cos(rabeinuTamMarkNight) * (radius - 55);
+const rtTextY = centerY + Math.sin(rabeinuTamMarkNight) * (radius - 55);
+ctx.fillStyle = '#DAA520';
+ctx.font = "bold 18px Arial";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText('ר"ת', rtTextX, rtTextY);
+
+
+    // פס עלות השחר
+  const alosMarkAngleNight = alosStartAngleNight ;
+  const x1 = centerX + Math.cos(alosMarkAngleNight) * (radius - 30);
+  const y1 = centerY + Math.sin(alosMarkAngleNight) * (radius - 30);
+  const x2 = centerX + Math.cos(alosMarkAngleNight) * (radius - 5);
+  const y2 = centerY + Math.sin(alosMarkAngleNight) * (radius - 5);
+  
+    ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.strokeStyle = '#DAA520';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+// שם עלות השחר
+  const textX = centerX + Math.cos(alosMarkAngleNight) * (radius - 55);
+  const textY = centerY + Math.sin(alosMarkAngleNight) * (radius - 55);
+  ctx.fillStyle = '#DAA520';
+  ctx.font = "bold 18px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText('עלות השחר ', textX, textY);
+
+
+	// === ציור טקסט "D&פ" יפה וממוקם במרכז השעון ===
+ctx.save();
+const logoText = "פ&ד";
+const fontSize = 20;
+ctx.font = `bold ${fontSize}px 'Satisfy', cursive`;
+
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+
+// טיפה מתחת למרכז
+const logoX = centerX;
+const logoY = centerY-70;
+
+// גרדיאנט צבע אופקי
+const gradient11 = ctx.createLinearGradient(logoX - 60, logoY, logoX + 60, logoY);
+gradient11.addColorStop(0, "#00c6ff");  // תכלת
+gradient11.addColorStop(1, "#0072ff");  // כחול כהה
+
+ctx.fillStyle = gradient11;
+ctx.shadowColor = "rgba(0, 0, 0, 0.4)";
+ctx.shadowBlur = 8;
+ctx.shadowOffsetY = 2;
+
+ctx.fillText(logoText, logoX, logoY);
+ctx.restore();
+			
+//=================================================   
+    drawTemporalHours(ctx, centerX, centerY, radius, "#F0F8FF", "#87CEEB");
+    drawTemporalHands(ctx, centerX, centerY, radius, temporalHour, parts, "#FFD700", "#FF69B4");
+	
+      const chatzotLaylaAngle = (Math.PI / 2);
+      drawSpecialMark(ctx, centerX, centerY, radius, chatzotLaylaAngle, 'חצות', '#FF1493');
+ 
+ 
+ 
+         // ציור שעות זמניות עם עיצוב מתקדם
+            drawTemporalHours(ctx, centerX, centerY, radius, isDay);
+            
+            // ציור מחוגים זמניים
+            drawTemporalHands(ctx, centerX, centerY, radius, nowMins, sunrise, sunset, isDay);
+            
+            // עדכון אינדיקטור החלקים הזמני
+            updateTemporalPartsIndicator(nowMins, sunrise, sunset, isDay);
+ 
+ // === תיבת טקסט מודרנית לשעה זמנית וחלקים ===
+ctx.save();
+const boxW = 100;
+const boxH = 40;
+const boxRadius = 10;
+const boxX = centerX - boxW / 2;
+const boxY = centerY + radius * 0.15; // מעט מתחת למרכז
+
+// גרדיאנט רקע יפהפה
+const boxGradient = ctx.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+boxGradient.addColorStop(0, "#6a11cb");
+boxGradient.addColorStop(1, "#2575fc");
+
+// ציור רקע עם פינות מעוגלות
+ctx.beginPath();
+ctx.moveTo(boxX + boxRadius, boxY);
+ctx.lineTo(boxX + boxW - boxRadius, boxY);
+ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + boxRadius);
+ctx.lineTo(boxX + boxW, boxY + boxH - boxRadius);
+ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - boxRadius, boxY + boxH);
+ctx.lineTo(boxX + boxRadius, boxY + boxH);
+ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - boxRadius);
+ctx.lineTo(boxX, boxY + boxRadius);
+ctx.quadraticCurveTo(boxX, boxY, boxX + boxRadius, boxY);
+ctx.closePath();
+
+ctx.fillStyle = boxGradient;
+ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
+ctx.shadowBlur = 12;
+ctx.fill();
+
+// טקסט: שעה זמנית וחלקים
+ctx.fillStyle = "#ffffff";
+ctx.font = "bold 15px 'Segoe UI', Arial";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText(`שעה זמנית: ${temporalHour-1}`, centerX, boxY +15);
+ctx.font = "14px 'Segoe UI', Arial";
+ctx.fillText(`חלקים: ${parts}`, centerX, boxY + 30);
+ctx.restore();
+
+  }
+
+            
+    
+}
+
+//=========================================================================================
+
+const MOLAD_INTERVAL_DAYS = 29;
+const MOLAD_INTERVAL_HOURS = 12;
+const MOLAD_INTERVAL_PARTS = 793;
+const moladStart = new Date(2024, 9, 3, 4, 0, 43); // 3.10.2024 04:00:43
+
+function partsToSeconds(parts) {
+  return (parts / 1080) * 3600;
+}
+
+function secondsToParts(seconds) {
+  return (seconds / 3600) * 1080;
+}
+
+function getJewishDayStart(date) {
+  const isSummer = date.getMonth() >= 2 && date.getMonth() <= 9;
+  const start = new Date(date);
+  start.setHours(isSummer ? 18 : 17, 39, 0, 0); // 18:00 פחות 21 דקות
+  return start;
+}
+
+function getJewishMoladTime(date) {
+  const start = getJewishDayStart(date);
+  let diffSeconds = (date - start) / 1000;
+  if (diffSeconds < 0) diffSeconds += 24 * 3600;
+  const hours = Math.floor(diffSeconds / 3600);
+  const parts = Math.round(secondsToParts(diffSeconds % 3600));
+  return { hours, parts };
+}
+
+function breakdownDuration(ms) {
+  let seconds = ms / 1000;
+  const days = Math.floor(seconds / (24 * 3600));
+  seconds -= days * 24 * 3600;
+  const hours = Math.floor(seconds / 3600);
+  seconds -= hours * 3600;
+  const parts = Math.round(secondsToParts(seconds));
+  return { days, hours, parts };
+}
+
+function calculateNextMolad(fromDate) {
+  const moladLengthMs =
+    ((MOLAD_INTERVAL_DAYS * 24 + MOLAD_INTERVAL_HOURS) * 3600 + partsToSeconds(MOLAD_INTERVAL_PARTS)) * 1000;
+
+  let molad = new Date(moladStart);
+  while (molad <= fromDate) {
+    molad = new Date(molad.getTime() + moladLengthMs);
+  }
+
+  const previousMolad = new Date(molad.getTime() - moladLengthMs);
+  return { previousMolad, nextMolad: molad, moladLengthMs };
+}
+
+function updateMoonPhase(percentage) {
+  const container = document.getElementById("moonSVGContainer");
+  container.innerHTML = "";
+
+  const waxing = percentage <= 0.5;
+  const phase = waxing ? percentage * 2 : (1 - percentage) * 2;
+  const lightOffset = waxing ? 100 - phase * 50 : phase * 50;
+
+  const svg = `
+    <svg viewBox="0 0 100 100" width="200" height="200">
+      <defs>
+        <mask id="moonMask">
+          <rect width="100" height="100" fill="black" />
+          <circle cx="${lightOffset}" cy="50" r="50" fill="white" />
+        </mask>
+      </defs>
+      <circle cx="50" cy="50" r="50" fill="#1a1a1a" />
+      <circle cx="50" cy="50" r="50" fill="white" mask="url(#moonMask)" />
+    </svg>
+  `;
+
+  container.innerHTML = svg;
+}
+
+function updateMoonDisplay(date = null) {
+  if (date) {
+    // תאריך ידני מהמשתמש
+    isManualMoonDate = true;
+    currentMoonDate = date;
+  } else if (!isManualMoonDate) {
+    // מצב אוטומטי לפי הזמן עכשיו
+    currentMoonDate = new Date();
+  }
+
+  const useDate = currentMoonDate;
+
+  const { previousMolad, nextMolad } = calculateNextMolad(useDate);
+  const timeSince = useDate - previousMolad;
+  const timeUntil = nextMolad - useDate;
+  const totalCycle = nextMolad - previousMolad;
+  const percentage = timeSince / totalCycle;
+
+  const passed = breakdownDuration(timeSince);
+  const remaining = breakdownDuration(timeUntil);
+
+  updateMoonPhase(percentage);
+
+  document.getElementById('passedTime').innerHTML =
+    `${passed.days} ימים<br>${passed.hours} שעות<br>${passed.parts} חלקים`;
+
+  document.getElementById('remainingTime').innerHTML =
+    `${remaining.days} ימים<br>${remaining.hours} שעות<br>${remaining.parts} חלקים`;
+}
+
+
+function generateMolads(year) {
+  const tbody = document.getElementById('moladTable');
+  tbody.innerHTML = '';
+  const moladLengthMs =
+    ((MOLAD_INTERVAL_DAYS * 24 + MOLAD_INTERVAL_HOURS) * 3600 + partsToSeconds(MOLAD_INTERVAL_PARTS)) * 1000;
+
+  let molad = new Date(moladStart);
+  let index = 1;
+
+  while (molad.getFullYear() < year) {
+    molad = new Date(molad.getTime() + moladLengthMs);
+  }
+
+  while (molad.getFullYear() === year) {
+    const localDate = molad.toLocaleDateString('he-IL');
+    const localTime = molad.toLocaleTimeString('he-IL');
+    const { hours, parts } = getJewishMoladTime(molad);
+
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${index++}</td>
+      <td>${localDate}</td>
+      <td>${localTime}</td>
+      <td>${hours} שעות ו-${parts} חלקים</td>
+    `;
+    tbody.appendChild(row);
+
+    molad = new Date(molad.getTime() + moladLengthMs);
+  }
+
+  document.getElementById("moladYearLabel").textContent = year;
+}
+
+//========================================================
+
+setInterval(() => {
+  updateMoonDisplay(); // אם isManualMoonDate=false, זה יציג זמן נוכחי משתנה
+}, 1000);
+
+generateMolads(new Date().getFullYear()); 
+//generateMolads(new Date().getFullsetInterval() => {
+//  updateMoonDisplay(); // לא מעביר תאריך – תטפל אוטומטית
+//}, 1000);Year();
+
+    function drawHourMark(ctx, centerX, centerY, radius, angle, hour, color) {
+  // קווים מחוץ לעיגול
+  const x1 = centerX + Math.cos(angle) * (radius + 20);
+  const y1 = centerY + Math.sin(angle) * (radius + 20);
+  const x2 = centerX + Math.cos(angle) * (radius + 30);
+  const y2 = centerY + Math.sin(angle) * (radius + 30);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 10;
+  ctx.stroke();
+  ctx.restore();
+
+  // טקסט של השעה
+  const textX = centerX + Math.cos(angle) * (radius + 45);
+  const textY = centerY + Math.sin(angle) * (radius + 45);
+
+  ctx.save();
+  ctx.fillStyle = color;
+ ctx.font = "bold 21px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "white";
+ ctx.shadowBlur = 5;
+  ctx.fillText(hour, textX, textY);
+  ctx.restore();
+}
+
+
+    function drawSpecialMark(ctx, centerX, centerY, radius, angle, name, color) {
+      const x1 = centerX + Math.cos(angle) * (radius - 40);
+      const y1 = centerY + Math.sin(angle) * (radius - 40);
+      const x2 = centerX + Math.cos(angle) * (radius - 5);
+      const y2 = centerY + Math.sin(angle) * (radius - 5);
+      
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      
+      // שם הזמן
+      const textX = centerX + Math.cos(angle) * (radius - 65);
+      const textY = centerY + Math.sin(angle) * (radius - 65);
+      ctx.fillStyle = color;
+      ctx.font = "bold 18px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(name, textX, textY);
+    }
+
+    function drawClockHand(ctx, centerX, centerY, length, angle) {
+      const x = centerX + Math.cos(angle) * length;
+      const y = centerY + Math.sin(angle) * length;
+      
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.lineTo(x, y);
+      ctx.strokeStyle = "#DC143C";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      
+      // נקודה במרכז
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, 8, 0, 2 * Math.PI);
+      ctx.fillStyle = "#DC143C";
+      ctx.fill();
+    }
+
+// גם תחליף את הפונקציה updateNextZman הקיימת עם זו כדי לכלול עלות השחר:
+function updateNextZman(zmanim, nowMins) {
+  const dateStr = document.getElementById("dateInput").value || new Date().toISOString().split('T')[0];
+  const zmanData = getZmanimForDate(dateStr);
+  const alos = zmanData.alos;
+  const rabeinuTam = zmanData.rabeinu_tam;
+  const lat = parseFloat(document.getElementById("latInput").value) || 31.9;
+const lon = parseFloat(document.getElementById("lonInput").value) || 35.0;
+const zmanimMGA = getMagenAvrahamZmanim(dateStr, lat, lon);
+
+  const zmanimArray = [
+    { name: "עלות השחר", time: alos },
+    { name: "הנץ החמה", time: zmanim.hanetzHachama },
+  //  { name: "סוף זמן שמע (מג\"א)", time: zmanim.magenAvraham.sofZmanShema },
+   { name: "סוף זמן שמע (מג\"א)", time: zmanimMGA.sofZmanShema },
+    { name: "סוף זמן שמע", time: zmanim.sofZmanShema },
+ //   { name: "סוף זמן תפילה (מג\"א)", time: zmanim.magenAvraham.sofZmanTefila },
+    { name: "סוף זמן תפילה (מג\"א)", time: zmanimMGA.sofZmanTefila },
+    { name: "סוף זמן תפילה", time: zmanim.sofZmanTefila },
+    { name: "חצות היום", time: zmanim.chatzotYom },
+    { name: "מנחה קטנה", time: zmanim.minchaKetana },
+    { name: "פלג המנחה", time: zmanim.plagHamincha },
+    { name: "שקיעת החמה", time: zmanim.shkiatHachama },
+    { name: "רבינו תם", time: rabeinuTam },
+    { name: "חצות הלילה", time: zmanim.chatzotLyla }
+  ];
+  
+
+
+//zmanimArray.splice(3, 0,
+//  { name: "סוף זמן שמע (מג\"א)", time: zmanimMGA.sofZmanShema },
+//  { name: "סוף זמן תפילה (מג\"א)", time: zmanimMGA.sofZmanTefila }
+//);
+  // מצא את הזמן הבא
+  let nextZman;
+  for (const z of zmanimArray) {
+    if (nowMins < z.time) {
+      nextZman = z;
+      break;
+    }
+  }
+  
+  // אם אין עוד זמנים היום, בדוק את חצות הלילה
+  if (!nextZman && nowMins > zmanim.shkiatHachama) {
+    const chatzotLylaTomorrow = zmanim.chatzotLyla > nowMins ? zmanim.chatzotLyla : zmanim.chatzotLyla + 1440;
+    nextZman = { name: "חצות הלילה", time: chatzotLylaTomorrow };
+  }
+  
+  const nextZmanElement = document.getElementById("nextZman");
+  
+  if (nextZman) {
+    const timeLeft = nextZman.time > nowMins ? nextZman.time - nowMins : (nextZman.time + 1440) - nowMins;
+    const hours = Math.floor(timeLeft / 60);
+    const minutes = Math.floor(timeLeft % 60);
+    const timeStr = nextZman.time > 1440 ? fromMinutes(nextZman.time - 1440) : fromMinutes(nextZman.time);
+    nextZmanElement.textContent = `הזמן הבא: ${nextZman.name} - ${timeStr} (עוד ${hours}:${String(minutes).padStart(2, '0')})`;
+  } else {
+    nextZmanElement.textContent = "כל הזמנים עברו היום";
+  }
+}
+
+    // תחליף את הפונקציה updateZmanimList הקיימת עם זו:
+function updateZmanimList(zmanim) {
+  const dateStr = document.getElementById("dateInput").value || new Date().toISOString().split('T')[0];
+  const zmanData = getZmanimForDate(dateStr);
+  const alos = zmanData.alos;
+  const rabeinuTam = zmanData.rabeinu_tam;
+const lat = parseFloat(document.getElementById("latInput").value) || 31.9;
+const lon = parseFloat(document.getElementById("lonInput").value) || 35.0;
+const zmanimMGA = getMagenAvrahamZmanim(dateStr, lat, lon);
+  
+  const zmanimArray = [
+    { name: "עלות השחר", time: alos },
+    { name: "הנץ החמה", time: zmanim.hanetzHachama },
+   { name: "סוף זמן שמע (מג\"א)", time: zmanimMGA.sofZmanShema },
+    { name: "סוף זמן שמע", time: zmanim.sofZmanShema },
+    { name: "סוף זמן תפילה (מג\"א)", time: zmanimMGA.sofZmanTefila },
+    { name: "סוף זמן תפילה", time: zmanim.sofZmanTefila },
+    { name: "חצות היום", time: zmanim.chatzotYom },
+    { name: "מנחה קטנה", time: zmanim.minchaKetana },
+    { name: "פלג המנחה", time: zmanim.plagHamincha },
+    { name: "שקיעת החמה", time: zmanim.shkiatHachama },
+    { name: "רבינו תם", time: rabeinuTam },
+    { name: "חצות הלילה", time: zmanim.chatzotLyla }
+  ];
+ const listElement = document.getElementById("zmanimList");
+  listElement.innerHTML = zmanimArray.map(z => 
+    `<div class="zman-item">${z.name}: ${fromMinutes(z.time)}</div>`
+  ).join('');
+}
+      
+     
+    function toggleClock() {
+      if (isRunning) {
+        clearInterval(clockTimer);
+        isRunning = false;
+      } else {
+        clockTimer = setInterval(drawClock, 1000);
+        isRunning = true;
+        drawClock();
+      }
+    }
+
+
+
+// פונקציה לאפס את השעה הידנית (להוסיף לפונקציית resetTime הקיימת)
+function resetTime() {
+  manualTimeStart = null;
+  realTimeStart = null;
+  document.getElementById("timeInput").value = "";
+  document.getElementById("dateInput").value = new Date().toISOString().split('T')[0];
+  drawClock();
+}
+function resetMoonToNow() {
+  isManualMoonDate = false;
+  updateMoonDisplay(); // יחזור לזמן אמיתי
+  generateMolads(new Date().getFullYear());
+  document.getElementById("dateInput").value = new Date().toISOString().split('T')[0];
+  drawClock();
+}
+
+
+
+//function drawTemporalHours(ctx, centerX, centerY, radius, numberColor, markColor) {
+  // ציור 12 שעות זמניות
+//  for (let hour = 1; hour <= 12; hour++) {
+//    const angle = (hour - 3) * (Math.PI / 6); // התחלה מ-12 (למעלה)
+    
+    // קו השעה הראשי
+//    const x1 = centerX + Math.cos(angle) * (radius - 20);
+//    const y1 = centerY + Math.sin(angle) * (radius - 20);
+//    const x2 = centerX + Math.cos(angle) * (radius - 5);
+//    const y2 = centerY + Math.sin(angle) * (radius - 5);
+	
+
+    
+   
+    
+    // מספר השעה
+ ///   const textX = centerX + Math.cos(angle) * (radius - 35);
+ //   const textY = centerY + Math.sin(angle) * (radius - 35);
+ 
+    
+//  }
+
+  
+  // ציור קווי החלקים ומספרים - סיבוב מלא של כל החלקים
+//  for (let totalParts = 45; totalParts <= 1080; totalParts += 45) {
+//    const partAngle = (totalParts / 1080) * 2 * Math.PI - (Math.PI / 2);
+    
+    // קו חלקים
+//    const px1 = centerX + Math.cos(partAngle) * (radius - 12);
+ //   const py1 = centerY + Math.sin(partAngle) * (radius - 12);
+//    const px2 = centerX + Math.cos(partAngle) * (radius - 5);
+//    const py2 = centerY + Math.sin(partAngle) * (radius - 5);
+    
+   
+    
+    // מספר החלקים
+//    const textPX = centerX + Math.cos(partAngle) * (radius - 45);
+//    const textPY = centerY + Math.sin(partAngle) * (radius - 45);
+   
+//  }
+//}
+
+
+  
+
+
+
+    // אתחול
+    document.getElementById("dateInput").value = new Date().toISOString().split('T')[0];
+
+initializeCoordinates();
+updateDSTIndicator();
+
+function getGPSLocation(silent) {
+  silent = (silent === true);
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      function(position) {
+        // הצלחה - עדכון הקואורדינטות
+        gpsCoordinates.lat = position.coords.latitude;
+        gpsCoordinates.lon = position.coords.longitude;
+        
+        // חישוב TIMEZONE אוטומטי
+        currentTimezone = calculateTimezoneFromCoordinates(gpsCoordinates.lat, gpsCoordinates.lon);
+        
+        // עדכון השדות בממשק
+        document.getElementById("latInput").value = gpsCoordinates.lat.toFixed(6);
+        document.getElementById("lonInput").value = gpsCoordinates.lon.toFixed(6);
+        
+        // הצגת מידע על TIMEZONE
+        console.log(`נמצא מיקום: ${gpsCoordinates.lat.toFixed(4)}, ${gpsCoordinates.lon.toFixed(4)}`);
+        console.log(`TIMEZONE זוהה: ${currentTimezone.name} (UTC${currentTimezone.offset >= 0 ? '+' : ''}${currentTimezone.offset})`);
+        
+        // עדכון השעון
+        updateDSTIndicator();
+        drawClock();
+        
+        if (!silent) alert(`מיקום GPS נמצא בהצלחה!\nTIMEZONE זוהה: ${currentTimezone.name}`);
+      },
+      function(error) {
+        // כשלון - השארת ערכי ברירת המחדל
+        console.warn("GPS location failed:", error.message);
+        if (!silent) alert("לא ניתן לקבל מיקום GPS. נשאר עם הגדרות ישראל.");
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 300000
+      }
+    );
+  } else {
+    if (!silent) alert("הדפדפן לא תומך בזיהוי מיקום GPS");
+  }
+}
+    
+    // הפעלה אוטומטית
+    toggleClock();
+
+    // זיהוי מיקום GPS אוטומטי בפתיחת האפליקציה (בשקט, בלי הודעות)
+    getGPSLocation(true);
+    // ועדכון מחדש כשחוזרים לאפליקציה
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) getGPSLocation(true);
+    });
+    
+    // עדכון כשמשנים תאריך
+
+document.getElementById("latInput").addEventListener('change', drawClock);
+document.getElementById("lonInput").addEventListener('change', drawClock);
+document.getElementById("shitaSelect").addEventListener('change', drawClock);
+ document.getElementById("dateInput").addEventListener('change', function () {
+  drawClock();
+  const dateStr = this.value;
+  if (dateStr) {
+    const date = new Date(dateStr + "T12:00");
+    updateMoonDisplay(date);         // מצב ידני
+    generateMolads(date.getFullYear());
+  }
+});
+    document.getElementById("timeInput").addEventListener('change', drawClock);
+
+// 6. להוסיף event listeners - אחרי כל ה-addEventListener הקיימים:
+document.getElementById("dstSelect").addEventListener('change', function() {
+  updateDSTIndicator();
+  drawClock();
+});
+
+document.getElementById("dateInput").addEventListener('change', function() {
+  updateDSTIndicator(); // עדכון גם כשמשנים תאריך
+  drawClock();
+});
+// 8. הוסף event listeners חדשים בסוף הקוד (אחרי כל ה-addEventListener הקיימים):
+document.getElementById("latInput").addEventListener('change', updateCoordinatesManually);
+document.getElementById("lonInput").addEventListener('change', updateCoordinatesManually);
+
+//=====================================================================================================================
+    // פונקציה לציור העיגול הראשי המשופר
+      
+        
+        // פונקציה לציור שעות מתקדמות
+        function drawAdvancedHours(ctx, centerX, centerY, radius, dayStartAngle, dayEndAngle, dayAngle, nightAngle) {
+            // שעות יום
+            for (let i = 1; i <= 12; i++) {
+                const angle = dayStartAngle + (dayAngle / 12) * i;
+                drawHourMark(ctx, centerX, centerY, radius-35, angle, i, "#d35400", "#f39c12");
+            }
+            
+            // שעות לילה
+            for (let i = 1; i <= 12; i++) {
+                const angle = dayEndAngle + (nightAngle / 12) * i;
+                drawHourMark(ctx, centerX, centerY, radius-35, angle, i, "#6h3a50", "#75d5a6");
+            }
+        }
+        
+        // פונקציה לציור סימון שעה עם זוהר
+        function drawGlowingHourMark(ctx, centerX, centerY, radius, angle, hour, color, glowColor) {
+            const x1 = centerX + Math.cos(angle) * (radius - 20);
+            const y1 = centerY + Math.sin(angle) * (radius - 20);
+            const x2 = centerX + Math.cos(angle) * (radius - 5);
+            const y2 = centerY + Math.sin(angle) * (radius - 5); 
+			
+		//	const x1 = centerX + Math.cos(angle) * (radius - 35);
+         //   const y1 = centerY + Math.sin(angle) * (radius - 35);
+         //   const x2 = centerX + Math.cos(angle) * (radius - 15);
+         //   const y2 = centerY + Math.sin(angle) * (radius - 15);
+            
+            // זוהר
+            ctx.save();
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = glowColor;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.restore();
+            
+            // קו עיקרי
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // מספר עם זוהר
+            const textX = centerX + Math.cos(angle) * (radius + 10);
+            const textY = centerY + Math.sin(angle) * (radius + 10);
+            
+            ctx.save();
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = 5;
+            ctx.fillStyle = color;
+            ctx.font = "bold 12px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(hour.toString(), textX, textY);
+            ctx.restore();
+        }
+        
+        // פונקציה לציור זמנים מיוחדים
+        function drawSpecialTimes(ctx, centerX, centerY, radius, dayStartAngle, dayLength, sunrise) {
+            const specialTimes = [
+                { name: 'שמע', offset: 180, color: '#e74c3c' },
+                { name: 'תפילה', offset: 240, color: '#27ae60' },
+                { name: 'חצות', offset: 360, color: '#8e44ad' },
+                { name: 'מנחה', offset: 540, color: '#f39c12' }
+            ];
+            
+            specialTimes.forEach(({ name, offset, color }) => {
+                const time = sunrise + offset;
+                const pct = offset / dayLength;
+                const angle = dayStartAngle + (2 * Math.PI * pct * (dayLength / 1440));
+                
+                drawGlowingSpecialMark(ctx, centerX, centerY, radius, angle, name, color);
+            });
+        }
+        
+        // פונקציה לציור סימון מיוחד עם זוהר
+        function drawGlowingSpecialMark(ctx, centerX, centerY, radius, angle, name, color) {
+            const x1 = centerX + Math.cos(angle) * (radius - 60);
+            const y1 = centerY + Math.sin(angle) * (radius - 60);
+            const x2 = centerX + Math.cos(angle) * (radius - 10);
+            const y2 = centerY + Math.sin(angle) * (radius - 10);
+            
+            // זוהר
+            ctx.save();
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 15;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 6;
+            ctx.stroke();
+            ctx.restore();
+            
+            // שם עם זוהר
+            const textX = centerX + Math.cos(angle) * (radius - 80);
+            const textY = centerY + Math.sin(angle) * (radius - 80);
+            
+            ctx.save();
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = color;
+            ctx.font = "bold 16px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(name, textX, textY);
+            ctx.restore();
+        }
+        
+        // פונקציה לציור מחוג מתקדם
+        function drawAdvancedHand(ctx, centerX, centerY, radius, nowMins, sunrise, sunset, dayStartAngle, dayAngle, nightAngle, dayEndAngle) {
+            let currentAngle;
+            const dayLength = sunset - sunrise;
+            const nightLength = 1440 - dayLength;
+            
+            if (nowMins >= sunrise && nowMins < sunset) {
+                const pct = (nowMins - sunrise) / dayLength;
+                currentAngle = dayStartAngle + dayAngle * pct;
+            } else {
+                const nightStart = sunset;
+                const nightNow = nowMins >= sunset ? nowMins : nowMins + 1440;
+                const pct = (nightNow - nightStart) / nightLength;
+                currentAngle = dayEndAngle + nightAngle * pct;
+            }
+            
+            const handX = centerX + Math.cos(currentAngle) * (radius - 50);
+            const handY = centerY + Math.sin(currentAngle) * (radius - 50);
+            
+            // זוהר למחוג
+            ctx.save();
+            ctx.shadowColor = "#e74c3c";
+            ctx.shadowBlur = 20;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(handX, handY);
+            ctx.strokeStyle = "#e74c3c";
+            ctx.lineWidth = 8;
+            ctx.stroke();
+            ctx.restore();
+            
+            // מחוג עיקרי
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(handX, handY);
+            ctx.strokeStyle = "#c0392b";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            
+            // נקודה במרכז עם זוהר
+            ctx.save();
+            ctx.shadowColor = "#e74c3c";
+            ctx.shadowBlur = 15;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 12, 0, 2 * Math.PI);
+            ctx.fillStyle = "#e74c3c";
+            ctx.fill();
+            ctx.restore();
+        }
+        
+        // פונקציה לציור שעות זמניות מתקדמות
+       function drawTemporalHours(ctx, centerX, centerY, radius, isDay) {
+              // ציור 12 שעות זמניות
+  for (let hour = 1; hour <= 12; hour++) {
+    const angle = (hour - 3) * (Math.PI / 6); // התחלה מ-12 (למעלה)
+    
+    // קו השעה הראשי
+    const x1 = centerX + Math.cos(angle) * (radius - 20);
+    const y1 = centerY + Math.sin(angle) * (radius - 20);
+    const x2 = centerX + Math.cos(angle) * (radius - 5);
+    const y2 = centerY + Math.sin(angle) * (radius - 5);
+	
+
+    
+   
+    
+    // מספר השעה
+    const textX = centerX + Math.cos(angle) * (radius - 35);
+    const textY = centerY + Math.sin(angle) * (radius - 35);
+//drawGlowingHourMark(ctx, centerX, centerY, radius, angle, hour, "#d35400", "#f39c12");
+  drawHourMark(ctx, centerX, centerY, radius-30, angle, hour, "#4aae50", "#2a5gk6");
+   }
+
+  
+  // ציור קווי החלקים ומספרים - סיבוב מלא של כל החלקים
+  for (let totalParts = 45; totalParts <= 1080; totalParts += 90) {
+   const partAngle = (totalParts / 1080) * 2 * Math.PI - (Math.PI / 2);
+    
+    // קו חלקים
+    const px1 = centerX + Math.cos(partAngle) * (radius - 12);
+   const py1 = centerY + Math.sin(partAngle) * (radius - 12);
+    const px2 = centerX + Math.cos(partAngle) * (radius - 5);
+    const py2 = centerY + Math.sin(partAngle) * (radius - 5);
+    
+   
+    
+    // מספר החלקים
+    const textPX = centerX + Math.cos(partAngle) * (radius - 45);
+    const textPY = centerY + Math.sin(partAngle) * (radius - 45);
+   //drawGlowingHourMark(ctx, centerX, centerY, radius+5, partAngle, totalParts, "#7c3e50", "#95a5a6");
+   drawGlowingHourMark(ctx, centerX, centerY, radius+5, partAngle, totalParts, "#d35400", "#f39c12");
+   
+
+  }
+        }
+        
+        // פונקציה לציור מחוגים זמניים
+        function drawTemporalHands(ctx, centerX, centerY, radius, nowMins, sunrise, sunset, isDay) {
+            let temporalTime, temporalParts;
+            
+            if (isDay) {
+                const dayLength = sunset - sunrise;
+                const minutesFromSunrise = nowMins - sunrise;
+                temporalTime = (minutesFromSunrise / dayLength) * 12;
+                temporalParts = Math.floor((temporalTime % 1) * 1080);
+            } else {
+                const nightLength = 1440 - (sunset - sunrise);
+                const nightStart = sunset;
+                const nightNow = nowMins >= sunset ? nowMins : nowMins + 1440;
+                const minutesFromNightStart = nightNow - nightStart;
+                temporalTime = (minutesFromNightStart / nightLength) * 12;
+                temporalParts = Math.floor((temporalTime % 1) * 1080);
+            }
+            
+            // מחוג שעה זמנית
+            const hourAngle = (temporalTime * (Math.PI / 6)) - (Math.PI / 2);
+            const hourColor = isDay ? "#e67e22" : "#3498db";
+            
+            drawGlowingHand(ctx, centerX, centerY, radius - 70, hourAngle, hourColor, 6);
+            
+            // מחוג חלקים
+            const partsAngle = (temporalParts / 1080) * 2 * Math.PI - (Math.PI / 2);
+            const partsColor = isDay ? "#e74c3c" : "#9b59b6";
+            
+            drawGlowingHand(ctx, centerX, centerY, radius - 40, partsAngle, partsColor, 3);
+            
+            // נקודת מרכז
+            ctx.save();
+            ctx.shadowColor = hourColor;
+            ctx.shadowBlur = 15;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 10, 0, 2 * Math.PI);
+            ctx.fillStyle = hourColor;
+            ctx.fill();
+            ctx.restore();
+        }
+        
+        // פונקציה לציור מחוג עם זוהר
+        function drawGlowingHand(ctx, centerX, centerY, length, angle, color, width) {
+            const x = centerX + Math.cos(angle) * length;
+            const y = centerY + Math.sin(angle) * length;
+            
+            // זוהר
+            ctx.save();
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 15;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(x, y);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width + 2;
+            ctx.stroke();
+            ctx.restore();
+            
+            // מחוג עיקרי
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(x, y);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.stroke();
+        }
+        
+        // פונקציה לעדכון אינדיקטור החלקים
+        function updatePartsIndicator(nowMins, sunrise, sunset) {
+            const indicator = document.getElementById("partsIndicator");
+            const text = document.getElementById("partsText");
+            
+            let parts, angle;
+            
+            if (nowMins >= sunrise && nowMins < sunset) {
+                // יום
+                const dayLength = sunset - sunrise;
+                const minutesFromSunrise = nowMins - sunrise;
+                const temporalTime = (minutesFromSunrise / dayLength) * 12;
+                parts = Math.floor((temporalTime % 1) * 1080);
+                angle = (parts / 1080) * 360;
+            } else {
+                // לילה
+                const nightLength = 1440 - (sunset - sunrise);
+                const nightStart = sunset;
+                const nightNow = nowMins >= sunset ? nowMins : nowMins + 1440;
+                const minutesFromNightStart = nightNow - nightStart;
+                const temporalTime = (minutesFromNightStart / nightLength) * 12;
+                parts = Math.floor((temporalTime % 1) * 1080);
+                angle = (parts / 1080) * 360;
+            }
+            
+            text.textContent = parts;
+            
+            // מיקום הריבוע הנע - חישוב מיקום על המעגל החיצוני
+            const radius = 200; // רדיוס המעגל החיצוני
+            const centerX = 180;
+            const centerY = 180;
+            const radian = (angle - 90) * (Math.PI / 180); // -90 כדי להתחיל מלמעלה
+            
+            const x = centerX + Math.cos(radian) * radius - 30; // -30 כדי למרכז את הריבוע
+            const y = centerY + Math.sin(radian) * radius - 15; // -15 כדי למרכז את הריבוע
+            
+            indicator.style.left = x + 'px';
+            indicator.style.top = y + 'px';
+            indicator.style.transform = `rotate(${angle}deg)`;
+			
+		
+        }
+        
+        // פונקציה לעדכון אינדיקטור החלקים הזמני
+        function updateTemporalPartsIndicator(nowMins, sunrise, sunset, isDay) {
+            const indicator = document.getElementById("temporalPartsIndicator");
+            const text = document.getElementById("temporalPartsText");
+            
+            let temporalTime, parts;
+            
+            if (isDay) {
+                const dayLength = sunset - sunrise;
+                const minutesFromSunrise = nowMins - sunrise;
+                temporalTime = (minutesFromSunrise / dayLength) * 12;
+                parts = Math.floor((temporalTime % 1) * 1080);
+            } else {
+                const nightLength = 1440 - (sunset - sunrise);
+                const nightStart = sunset;
+                const nightNow = nowMins >= sunset ? nowMins : nowMins + 1440;
+                const minutesFromNightStart = nightNow - nightStart;
+                temporalTime = (minutesFromNightStart / nightLength) * 12;
+                parts = Math.floor((temporalTime % 1) * 1080);
+            }
+            
+            text.textContent = parts;
+            
+            const angle = (parts / 1080) * 360;
+            const radius = 200;
+            const centerX = 180;
+            const centerY = 180;
+            const radian = (angle - 90) * (Math.PI / 180);
+            
+            const x = centerX + Math.cos(radian) * radius - 30;
+            const y = centerY + Math.sin(radian) * radius - 15;
+            
+            indicator.style.left = x + 'px';
+            indicator.style.top = y + 'px';
+            indicator.style.transform = `rotate(${angle}deg)`;
+            
+            // שינוי צבע לפי יום/לילה
+            if (isDay) {
+                indicator.style.background = "linear-gradient(45deg, #ff6b6b, #ee5a24)";
+            } else {
+                indicator.style.background = "linear-gradient(45deg, #74b9ff, #0984e3)";
+            }
+        }
+        
+        // הפעלה
+        function init() {
+            drawClock();
+            drawTemporalClock();
+            
+            // עדכון כל שנייה
+            setInterval(() => {
+                drawClock();
+                drawTemporalClock();
+            }, 1000);
+        }
+        
+        init();
+//=====================================================================================================================
+
+</script>
+
+<script>
+  // הודעת גובה לדף האם (index) כדי שה-iframe יתאים בדיוק
+  if (document.documentElement.classList.contains('embed') && window.parent !== window) {
+    const sendHeight = () => parent.postMessage({ type: 'halacha-clock-height', height: document.documentElement.scrollHeight }, '*');
+    window.addEventListener('load', sendHeight);
+    window.addEventListener('resize', sendHeight);
+    setTimeout(sendHeight, 500);
+  }
+</script>
+</body>
+</html>
