@@ -1263,6 +1263,18 @@ ctx.fill();
 }
 
 
+// התאריך שמוצג מתחת לשעון מתחלף בחצות הלילה ההלכתית
+function getDateLineDay(now) {
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const z = getZmanimForDate(iso(now));
+  const chatzot = calculateZmanim(z.sunrise, z.sunset, z.alos).chatzotLyla;
+  const mins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const d = new Date(now);
+  if (chatzot < 720) { if (mins < chatzot) d.setDate(d.getDate() - 1); }   // חצות אחרי 00:00
+  else if (mins >= chatzot) d.setDate(d.getDate() + 1);                    // חצות לפני 00:00
+  return iso(d);
+}
+
 //--------------------------------------------------------------------------------------------------------------------
   function drawClock() {
 //---------------------------------------------------------------------------------------------------------
@@ -1299,11 +1311,12 @@ const zmanimMGA = getMagenAvrahamZmanim(dateStr, lat, lon);
       const nowMins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
 
       // עדכון תאריך עברי
-     const hebrewDate = getHebrewDate(dateStr);
+const lineDateStr = getDateLineDay(now);
+     const hebrewDate = getHebrewDate(lineDateStr);
      // עדכון תאריך עברי ולועזי עם יום השבוע
-const hebrewDayOfWeek = getHebrewDayOfWeek(dateStr);
-const gregorianDate = new Date(dateStr).toLocaleDateString('he-IL');
-document.getElementById("hebrewDate").textContent = L(`📅 ${hebrewDate} - יום ${hebrewDayOfWeek} | ${gregorianDate}`, getDateLineRu(dateStr));
+const hebrewDayOfWeek = getHebrewDayOfWeek(lineDateStr);
+const gregorianDate = new Date(lineDateStr).toLocaleDateString('he-IL');
+document.getElementById("hebrewDate").textContent = L(`📅 ${hebrewDate} - יום ${hebrewDayOfWeek} | ${gregorianDate}`, getDateLineRu(lineDateStr));
 
          
       const dayLength = sunset - sunrise;
@@ -2375,28 +2388,145 @@ function calculateNextMolad(fromDate) {
   return { previousMolad, nextMolad: molad, moladLengthMs };
 }
 
-function updateMoonPhase(percentage) {
+// ===== חישוב אסטרונומי של מצב הלבנה וליקויי לבנה (לפי Jean Meeus) =====
+const RAD = Math.PI / 180;
+const sinD = a => Math.sin(a * RAD), cosD = a => Math.cos(a * RAD);
+
+// אחוז האור והאם הלבנה מתמלאת, לרגע נתון
+function moonState(date) {
+  const T = (date.getTime() / 86400000 + 2440587.5 - 2451545) / 36525;
+  const D = 297.8501921 + 445267.1114034 * T - 0.0018819 * T * T;
+  const M = 357.5291092 + 35999.0502909 * T;
+  const Mm = 134.9633964 + 477198.8675055 * T + 0.0087414 * T * T;
+  const i = 180 - D - 6.289 * sinD(Mm) + 2.100 * sinD(M) - 1.274 * sinD(2 * D - Mm)
+    - 0.658 * sinD(2 * D) - 0.214 * sinD(2 * Mm) - 0.110 * sinD(D);
+  const elong = (((180 - i) % 360) + 360) % 360;
+  return { fraction: (1 + cosD(i)) / 2, waxing: elong < 180 };
+}
+
+// ליקוי לבנה בירח המלא מספר k (מחזיר null אם אין)
+function eclipseAt(k) {
+  const T = k / 1236.85;
+  const M = 2.5534 + 29.10535670 * k - 0.0000014 * T * T;
+  const Mm = 201.5643 + 385.81693528 * k + 0.0107582 * T * T;
+  const F = 160.7108 + 390.67050284 * k - 0.0016118 * T * T;
+  if (Math.abs(sinD(F)) > 0.36) return null;
+  const Om = 124.7746 - 1.56375588 * k + 0.0020672 * T * T;
+  const E = 1 - 0.002516 * T - 0.0000074 * T * T;
+  const F1 = F - 0.02665 * sinD(Om);
+  const A1 = 299.77 + 0.107408 * k - 0.009173 * T * T;
+  const jde = 2451550.09766 + 29.530588861 * k + 0.00015437 * T * T
+    - 0.4065 * sinD(Mm) + 0.1727 * E * sinD(M) + 0.0161 * sinD(2 * Mm) - 0.0097 * sinD(2 * F1)
+    + 0.0073 * E * sinD(Mm - M) - 0.0050 * E * sinD(Mm + M) - 0.0023 * sinD(Mm - 2 * F1)
+    + 0.0021 * E * sinD(2 * M) + 0.0012 * sinD(Mm + 2 * F1) + 0.0006 * E * sinD(2 * Mm + M)
+    - 0.0004 * sinD(3 * Mm) - 0.0003 * E * sinD(M + 2 * F1) + 0.0003 * sinD(A1)
+    - 0.0002 * E * sinD(M - 2 * F1) - 0.0002 * E * sinD(2 * Mm - M) - 0.0002 * sinD(Om);
+  const P = 0.2070 * E * sinD(M) + 0.0024 * E * sinD(2 * M) - 0.0392 * sinD(Mm) + 0.0116 * sinD(2 * Mm)
+    - 0.0073 * E * sinD(Mm + M) + 0.0067 * E * sinD(Mm - M) + 0.0118 * sinD(2 * F1);
+  const Q = 5.2207 - 0.0048 * E * cosD(M) + 0.0020 * E * cosD(2 * M) - 0.3299 * cosD(Mm)
+    - 0.0060 * E * cosD(Mm + M) + 0.0041 * E * cosD(Mm - M);
+  const g = (P * cosD(F1) + Q * sinD(F1)) * (1 - 0.0048 * Math.abs(cosD(F1)));
+  const u = 0.0059 + 0.0046 * E * cosD(M) - 0.0182 * cosD(Mm) + 0.0004 * cosD(2 * Mm) - 0.0005 * cosD(M + Mm);
+  const mag = (1.0128 - u - Math.abs(g)) / 0.5450;
+  const penMag = (1.5573 + u - Math.abs(g)) / 0.5450;
+  if (penMag <= 0) return null;
+  const n = 0.5458 + 0.0400 * cosD(Mm);
+  const half = r => r * r > g * g ? 60 / n * Math.sqrt(r * r - g * g) * 60000 : 0;
+  const max = new Date((jde - 2440587.5) * 86400000 - 70000); // 70 שניות: TT → UTC
+  return { max, g, u, n, mag, pen: half(1.5573 + u), partial: half(1.0128 - u), total: half(0.4678 - u),
+    type: mag >= 1 ? L('ליקוי מלא', 'Полное затмение') : mag > 0 ? L('ליקוי חלקי', 'Частное затмение') : L('ליקוי חצי־צל', 'Полутеневое затмение') };
+}
+
+// הליקוי הראשון שמסתיים אחרי תחילת היום הנבחר
+const eclipseCache = {};
+function nextEclipse(date) {
+  const from = new Date(date); from.setHours(0, 0, 0, 0);
+  const key = from.getTime();
+  if (!(key in eclipseCache)) {
+    let k = Math.floor((from.getFullYear() + from.getMonth() / 12 - 2000) * 12.3685) - 1.5;
+    let e = null;
+    for (let n = 0; n < 40 && !e; n++, k++) {
+      const c = eclipseAt(k);
+      if (c && c.max.getTime() + c.pen >= key) e = c;
+    }
+    eclipseCache[key] = e;
+  }
+  return eclipseCache[key];
+}
+
+let eclipseOffset = null; // דקות מאמצע הליקוי, כשמזיזים את הסרגל
+
+function updateMoonPhase(date, eclipse, minutes) {
   const container = document.getElementById("moonSVGContainer");
-  container.innerHTML = "";
+  if (!document.getElementById('moonSvg')) {
+    container.innerHTML = `
+      <svg id="moonSvg" viewBox="-2 -2 104 104" width="200" height="200" style="box-shadow:none"></svg>
+      <div id="moonCaption" style="font-weight:bold;margin:8px 0"></div>
+      <div><button type="button" onclick="stepMoonDay(-1)">${L('יום קודם', 'Пред. день')}</button>
+        <button type="button" onclick="stepMoonDay(1)">${L('יום הבא', 'След. день')}</button></div>
+      <div id="eclipseInfo" style="margin:10px 0;line-height:1.6"></div>
+      <input type="range" id="eclipseSlider" step="1" dir="ltr" style="width:260px;display:none"
+        aria-label="${L('מהלך הליקוי', 'Ход затмения')}"
+        oninput="eclipseOffset=+this.value;updateMoonDisplay()">`;
+  }
+  const { fraction, waxing } = moonState(date);
+  const rx = 50 * Math.abs(1 - 2 * fraction);
+  let shape = `<circle cx="50" cy="50" r="50" fill="#1a1a1a"/>
+    <path d="M50 0 A50 50 0 0 1 50 100 A${rx} 50 0 0 ${fraction < 0.5 ? 0 : 1} 50 0Z" fill="#fff"
+      ${waxing ? '' : 'transform="translate(100 0) scale(-1 1)"'}/>`;
 
-  const waxing = percentage <= 0.5;
-  const phase = waxing ? percentage * 2 : (1 - percentage) * 2;
-  const lightOffset = waxing ? 100 - phase * 50 : phase * 50;
+  if (eclipse && minutes !== null) {
+    const s = 50 / 0.2725; // יחידות ציור לרדיוס כדור הארץ
+    const x = 50 + eclipse.n * minutes / 60 * s, y = 50 + eclipse.g * s;
+    const dist = Math.hypot(x - 50, y - 50) / s;
+    const isTotal = dist <= 0.4678 - eclipse.u;
+    shape = `<defs><clipPath id="moonClip"><circle cx="50" cy="50" r="50"/></clipPath></defs>
+      <circle cx="50" cy="50" r="50" fill="#fff"/>
+      <g clip-path="url(#moonClip)">
+        <circle cx="${x}" cy="${y}" r="${(1.2848 + eclipse.u) * s}" fill="#000" opacity=".2"/>
+        <circle cx="${x}" cy="${y}" r="${(0.7403 - eclipse.u) * s}" fill="${isTotal ? '#8b2e16' : '#2b1410'}" opacity="${isTotal ? .93 : .96}"/>
+      </g>`;
+  }
+  document.getElementById('moonSvg').innerHTML = shape + '<circle cx="50" cy="50" r="50" fill="none" stroke="#000" stroke-width="1.5"/>';
 
-  const svg = `
-    <svg viewBox="0 0 100 100" width="200" height="200">
-      <defs>
-        <mask id="moonMask">
-          <rect width="100" height="100" fill="black" />
-          <circle cx="${lightOffset}" cy="50" r="50" fill="white" />
-        </mask>
-      </defs>
-      <circle cx="50" cy="50" r="50" fill="#1a1a1a" />
-      <circle cx="50" cy="50" r="50" fill="white" mask="url(#moonMask)" />
-    </svg>
-  `;
+  const heb = new Intl.DateTimeFormat(L('he-u-ca-hebrew', 'ru-u-ca-hebrew'), { day: 'numeric', month: 'long' }).format(date);
+  document.getElementById('moonCaption').textContent =
+    `${date.toLocaleDateString(L('he-IL', 'ru-RU'))} | ${heb} | ${L('אור', 'освещено')} ${Math.round(fraction * 100)}% | ${waxing ? L('מתמלאת', 'растёт') : L('מתמעטת', 'убывает')}`;
+}
 
-  container.innerHTML = svg;
+function stepMoonDay(days) {
+  const input = document.getElementById('dateInput');
+  const d = new Date(currentMoonDate); d.setDate(d.getDate() + days); d.setHours(12, 0, 0, 0);
+  input.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  input.dispatchEvent(new Event('change'));
+}
+
+function showEclipse(useDate) {
+  const e = nextEclipse(useDate);
+  const today = e && e.max.toDateString() === useDate.toDateString();
+  let minutes = null;
+  if (today) {
+    if (eclipseOffset !== null) minutes = eclipseOffset;
+    else if (isManualMoonDate) minutes = 0;                       // תאריך ידני: שיא הליקוי
+    else if (Math.abs(useDate - e.max) <= e.pen) minutes = (useDate - e.max) / 60000; // זמן אמת
+  }
+  const shown = minutes === null ? useDate : new Date(e.max.getTime() + minutes * 60000);
+  updateMoonPhase(shown, e, minutes);
+
+  const slider = document.getElementById('eclipseSlider');
+  slider.style.display = today ? 'inline-block' : 'none';
+  const info = document.getElementById('eclipseInfo');
+  if (!e) { info.textContent = ''; return; }
+  const t = ms => new Date(e.max.getTime() + ms).toLocaleTimeString(L('he-IL', 'ru-RU'), { hour: '2-digit', minute: '2-digit' });
+  const span = (name, h) => h ? `<br>${name}: ${t(-h)} עד ${t(h)}`.replace('עד', L('עד', '–')) : '';
+  if (today) {
+    const lim = Math.ceil(e.pen / 60000);
+    slider.min = -lim; slider.max = lim; slider.value = minutes === null ? 0 : Math.round(minutes);
+  }
+  info.innerHTML = `<strong>${today ? L('היום', 'Сегодня') : L('הליקוי הבא', 'Следующее затмение')}: ${e.type}</strong>, ${e.max.toLocaleDateString(L('he-IL', 'ru-RU'))}`
+    + `<br>${L('שיא', 'Максимум')}: ${t(0)}`
+    + span(L('חצי־צל', 'Полутень'), e.pen) + span(L('שלב חלקי', 'Частная фаза'), e.partial) + span(L('שלב מלא', 'Полная фаза'), e.total)
+    + (minutes === null ? '' : `<br>${L('מוצג כעת', 'Показано')}: ${t(minutes * 60000)}`);
 }
 
 function updateMoonDisplay(date = null) {
@@ -2404,6 +2534,7 @@ function updateMoonDisplay(date = null) {
     // תאריך ידני מהמשתמש
     isManualMoonDate = true;
     currentMoonDate = date;
+    eclipseOffset = null;
   } else if (!isManualMoonDate) {
     // מצב אוטומטי לפי הזמן עכשיו
     currentMoonDate = new Date();
@@ -2414,13 +2545,11 @@ function updateMoonDisplay(date = null) {
   const { previousMolad, nextMolad } = calculateNextMolad(useDate);
   const timeSince = useDate - previousMolad;
   const timeUntil = nextMolad - useDate;
-  const totalCycle = nextMolad - previousMolad;
-  const percentage = timeSince / totalCycle;
 
   const passed = breakdownDuration(timeSince);
   const remaining = breakdownDuration(timeUntil);
 
-  updateMoonPhase(percentage);
+  showEclipse(useDate);
 
   document.getElementById('passedTime').innerHTML =
     L(`${passed.days} ימים<br>${passed.hours} שעות<br>${passed.parts} חלקים`, `${passed.days} дн.<br>${passed.hours} ч.<br>${passed.parts} хелаким`);
@@ -2669,6 +2798,7 @@ function resetTime() {
 }
 function resetMoonToNow() {
   isManualMoonDate = false;
+  eclipseOffset = null;
   updateMoonDisplay(); // יחזור לזמן אמיתי
   generateMolads(new Date().getFullYear());
   document.getElementById("dateInput").value = new Date().toISOString().split('T')[0];
