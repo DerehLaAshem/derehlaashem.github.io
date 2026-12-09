@@ -8,6 +8,30 @@
     // מצב הטמעה: hidush_grafika1.html?embed=1 מציג רק את שעון ההלכה היומי (יום+לילה)
     if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');
     // L(עברית, רוסית): בהטמעה (index) מציג רוסית, בדף עצמאי נשאר בעברית
+    // תרגום כיתובים שמצוירים על הקנבס (בהטמעה בלבד): מיירטים fillText ומחליפים לפי מילון
+    (function () {
+      if (!document.documentElement.classList.contains('embed')) return;
+      var D = {
+        'עלות השחר': 'Рассвет', 'הנץ החמה': 'Восход',
+        'שמע': 'Шма (Гра)', 'שמע מג״א': 'Шма (Маг.А.)', "שמע מג''א": 'Шма (Маг.А.)',
+        'תפילה': 'Молитва', 'תפילה מג״א': 'Молитва (Маген Авраам)',
+        'חצות': 'Полдень', 'חצות היום': 'Полдень', 'חצות הלילה': 'Полночь',
+        'מ.ק': 'Минха К.', 'מנחה': 'Минха', 'פלג': 'Плаг',
+        'ר"ת': 'Рабейну Там', 'שקיעה': 'Закат', 'זריחה': 'Восход'
+      };
+      function tr(t) {
+        var k = String(t).trim(), m;
+        if (D.hasOwnProperty(k)) return D[k];
+        if ((m = k.match(/^שעה זמנית:\s*(.*)$/))) return 'Временной час: ' + m[1];
+        if ((m = k.match(/^חלקים:\s*(.*)$/))) return 'Хелаким: ' + m[1];
+        if ((m = k.match(/^(\d+) דקות עד סוף זמן (.*)$/))) return 'До ' + m[2] + ': ' + m[1] + ' мин';
+        return t;
+      }
+      var ft = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (t) {
+        var a = Array.prototype.slice.call(arguments); a[0] = tr(t); return ft.apply(this, a);
+      };
+    })();
     function EMBED_RU() { return document.documentElement.classList.contains('embed'); }
     function L(he, ru) { return document.documentElement.classList.contains('embed') ? ru : he; }
   </script>
@@ -1530,7 +1554,7 @@ drawSpecialMark(ctx, centerX, centerY, radius, alosMarkAngle, 'עלות השחר
 	  
       // ציור חצות לילה (שעה 6 של הלילה)
       const chatzotLaylaAngle = dayEndAngle + (nightAngle / 2);
-      drawSpecialMark(ctx, centerX, centerY, radius, chatzotLaylaAngle, 'חצות', '#FF1493');
+      drawSpecialMark(ctx, centerX, centerY, radius, chatzotLaylaAngle, L('חצות','Полночь'), '#FF1493');
       
       // ציור מחוג הזמן הנוכחי
       let currentAngle;
@@ -2237,7 +2261,7 @@ ctx.restore();
     drawTemporalHands(ctx, centerX, centerY, radius, temporalHour, parts, "#FFD700", "#FF69B4");
 	
       const chatzotLaylaAngle = (Math.PI / 2);
-      drawSpecialMark(ctx, centerX, centerY, radius, chatzotLaylaAngle, 'חצות', '#FF1493');
+      drawSpecialMark(ctx, centerX, centerY, radius, chatzotLaylaAngle, L('חצות','Полночь'), '#FF1493');
  
  
  
@@ -2498,8 +2522,16 @@ generateMolads(new Date().getFullYear());
       ctx.stroke();
       
       // שם הזמן
-      const textX = centerX + Math.cos(angle) * (radius - 65);
-      const textY = centerY + Math.sin(angle) * (radius - 65);
+      // בהטמעה: פסי חצות/תפילה/שמע – השם קרוב יותר לפס
+      let textR = 65;
+      if (document.documentElement.classList.contains('embed')) {
+        const nm = String(name).trim();
+        if (nm === 'חצות') textR = 51;
+        else if (nm === 'תפילה') textR = 56;
+        else if (nm === 'שמע') textR = 56;
+      }
+      const textX = centerX + Math.cos(angle) * (radius - textR);
+      const textY = centerY + Math.sin(angle) * (radius - textR);
       ctx.fillStyle = color;
       ctx.font = "bold 18px Arial";
       ctx.textAlign = "center";

@@ -51,6 +51,8 @@
   nav ul{display:flex;gap:4px;list-style:none}
   nav a{padding:8px 14px;border-radius:999px;font-weight:500;font-size:.95rem;transition:.25s}
   nav a:hover{background:var(--navy);color:#fff}
+  nav a.nav-clock{background:linear-gradient(135deg,var(--navy),#2b4f8f);color:#fff;font-weight:700;margin-inline-start:6px;white-space:nowrap}
+  nav a.nav-clock:hover{background:var(--gold);color:var(--navy-dark)}
   .menu-btn{display:none;background:none;border:0;font-size:1.8rem;color:var(--navy);cursor:pointer}
 
   /* ---------- Hero ---------- */
@@ -229,7 +231,6 @@
     <button class="menu-btn" id="menuBtn" aria-label="Меню">☰</button>
     <nav>
       <ul id="menu">
-        <li><a href="#clock">Часы</a></li>
         <li><a href="#steps">Первые шаги</a></li>
         <li><a href="#books">Книги</a></li>
         <li><a href="#videos">Видео</a></li>
@@ -237,6 +238,7 @@
         <li><a href="#chazal">Слова мудрецов</a></li>
         <li><a href="#faq">Вопросы</a></li>
         <li><a href="#contact">Контакты</a></li>
+        <li><a href="#clock" class="nav-clock">🕐 Часы Халаха</a></li>
       </ul>
     </nav>
   </div>
