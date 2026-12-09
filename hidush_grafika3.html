@@ -7,6 +7,9 @@
   <script>
     // מצב הטמעה: hidush_grafika1.html?embed=1 מציג רק את שעון ההלכה היומי (יום+לילה)
     if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');
+    // L(עברית, רוסית): בהטמעה (index) מציג רוסית, בדף עצמאי נשאר בעברית
+    function EMBED_RU() { return document.documentElement.classList.contains('embed'); }
+    function L(he, ru) { return document.documentElement.classList.contains('embed') ? ru : he; }
   </script>
   <style>
     html.embed body { background: transparent !important; padding: 0 !important; margin: 0 !important; min-height: 0 !important; display: block !important; }
@@ -23,8 +26,16 @@
     html.embed .dst-panel,
     html.embed #moonSection,
     html.embed #moladTableSection { display: none !important; }
+    /* מצבי תצוגה בהטמעה – נשלטים מ-index דרך postMessage */
+    html.embed.view-temporal .clock-item:nth-child(1) { display: none !important; }
+    html.embed.view-temporal .clock-item:nth-child(2) { display: flex !important; }
+    html.embed.view-temporal .clock-item:nth-child(2) .clock-title { display: block !important; }
+    html.embed.panel-zmanim .info-panel,
+    html.embed.panel-zmanim .hour-info { display: block !important; margin: 14px 0 0; }
+    html.embed.panel-moon #moonSection,
+    html.embed.panel-moon #moladTableSection { display: block !important; }
     html.embed .clocks-container { padding: 0; gap: 0; }
-    html.embed .clock-item { flex: 1 1 100% !important; max-width: 100% !important; margin: 0 !important; background: transparent; box-shadow: none; padding: 30px 0; }
+    html.embed .clock-item { flex: 1 1 100% !important; max-width: 100% !important; margin: 0 !important; background: transparent; box-shadow: none; padding: 20px 0 0; }
   </style>
   <title>שעון הלכה - מודיעין עילית</title>
   <style>
@@ -1038,7 +1049,22 @@ function calculateZmanim(sunrise, sunset, alos, rabeinuTam = null) {
       const nightHourSecs = Math.floor((nightHourMinutes % 1) * 60);
       
       const hourInfoList = document.getElementById("hourInfoList");
-      hourInfoList.innerHTML = `
+      hourInfoList.innerHTML = EMBED_RU() ? `
+        <div class="hour-detail day-hour">
+          <strong>Дневной час (1/12 дня):</strong><br>
+          ${dayHourHours} ч, ${dayHourMins} мин, ${dayHourSecs} сек<br>
+          <small>(${dayHourMinutes.toFixed(1)} мин)</small>
+        </div>
+        <div class="hour-detail night-hour">
+          <strong>Ночной час (1/12 ночи):</strong><br>
+          ${nightHourHours} ч, ${nightHourMins} мин, ${nightHourSecs} сек<br>
+          <small>(${nightHourMinutes.toFixed(1)} мин)</small>
+        </div>
+        <div class="hour-detail">
+          <strong>Всего:</strong> день ${Math.floor(dayLength/60)} ч ${Math.floor(dayLength%60)} мин |
+          ночь ${Math.floor(nightLength/60)} ч ${Math.floor(nightLength%60)} мин
+        </div>
+      ` : `
         <div class="hour-detail day-hour">
           <strong>שעה יומית (1/12 מהיום):</strong><br>
           ${dayHourHours} שעות, ${dayHourMins} דקות, ${dayHourSecs} שניות<br>
@@ -1551,18 +1577,18 @@ if (isDayTime) {
 // === ריבוע מתקצר בתוך העיגול עם fade-in ו-pulse + צבע משתנה לפי זמן ===
 
  const specialZmanim = [
-    { name: "עלות השחר", time: alos },
-    { name: "הנץ החמה", time: zmanim.hanetzHachama },
-   { name: "שמע מג''א", time: zmanimMGA.sofZmanShema },
-    { name: "שמע", time: zmanim.sofZmanShema },
-    { name: "תפילה מג''א", time: zmanimMGA.sofZmanTefila },
-    { name: "תפילה", time: zmanim.sofZmanTefila },
-    { name: "חצות היום", time: zmanim.chatzotYom },
-    { name: "מנחה קטנה", time: zmanim.minchaKetana },
-    { name: "פלג המנחה", time: zmanim.plagHamincha },
-    { name: "שקיעת החמה", time: zmanim.shkiatHachama },
-    { name: "רבינו תם", time: rabeinuTam },
-    { name: "חצות הלילה", time: zmanim.chatzotLyla }
+    { name: L("עלות השחר", "Алот ха-шахар"), time: alos },
+    { name: L("הנץ החמה", "Восход"), time: zmanim.hanetzHachama },
+   { name: L("שמע מג''א", "Шма (МА)"), time: zmanimMGA.sofZmanShema },
+    { name: L("שמע", "Шма"), time: zmanim.sofZmanShema },
+    { name: L("תפילה מג''א", "Молитва (МА)"), time: zmanimMGA.sofZmanTefila },
+    { name: L("תפילה", "Молитва"), time: zmanim.sofZmanTefila },
+    { name: L("חצות היום", "Полдень"), time: zmanim.chatzotYom },
+    { name: L("מנחה קטנה", "Минха ктана"), time: zmanim.minchaKetana },
+    { name: L("פלג המנחה", "Плаг а-минха"), time: zmanim.plagHamincha },
+    { name: L("שקיעת החמה", "Закат"), time: zmanim.shkiatHachama },
+    { name: L("רבינו תם", "Рабейну Там"), time: rabeinuTam },
+    { name: L("חצות הלילה", "Полночь"), time: zmanim.chatzotLyla }
   ];
 
 let activeZman = null;
@@ -1840,7 +1866,7 @@ function drawTemporalClock() {
   const bgGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
 
  if (isDay) {
-    title.textContent = "שעות זמניות - יום";
+    title.textContent = L("שעות זמניות - יום", "Временные часы – день");
     // רקע יום
 	
 	 // רקע דינמי
@@ -1849,7 +1875,7 @@ function drawTemporalClock() {
                 bgGradient.addColorStop(0, "#fff8e1");
                 bgGradient.addColorStop(0.7, "#ffecb3");
                 bgGradient.addColorStop(1, "#ffd54f");
-                document.getElementById("temporalClockTitle").textContent = "שעות זמניות - יום";
+                document.getElementById("temporalClockTitle").textContent = L("שעות זמניות - יום", "Временные часы – день");
          // רקע עיגול
             ctx.beginPath();
             ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
@@ -2050,7 +2076,7 @@ ctx.restore();
                 bgGradient.addColorStop(0, "#1a1a2e");
                 bgGradient.addColorStop(0.7, "#16213e");
                 bgGradient.addColorStop(1, "#0f3460");
-                document.getElementById("temporalClockTitle").textContent = "שעות זמניות - לילה";
+                document.getElementById("temporalClockTitle").textContent = L("שעות זמניות - לילה", "Временные часы – ночь");
 				 // רקע עיגול
             ctx.beginPath();
             ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
@@ -2356,10 +2382,10 @@ function updateMoonDisplay(date = null) {
   updateMoonPhase(percentage);
 
   document.getElementById('passedTime').innerHTML =
-    `${passed.days} ימים<br>${passed.hours} שעות<br>${passed.parts} חלקים`;
+    L(`${passed.days} ימים<br>${passed.hours} שעות<br>${passed.parts} חלקים`, `${passed.days} дн.<br>${passed.hours} ч.<br>${passed.parts} хелаким`);
 
   document.getElementById('remainingTime').innerHTML =
-    `${remaining.days} ימים<br>${remaining.hours} שעות<br>${remaining.parts} חלקים`;
+    L(`${remaining.days} ימים<br>${remaining.hours} שעות<br>${remaining.parts} חלקים`, `${remaining.days} дн.<br>${remaining.hours} ч.<br>${remaining.parts} хелаким`);
 }
 
 
@@ -2377,8 +2403,8 @@ function generateMolads(year) {
   }
 
   while (molad.getFullYear() === year) {
-    const localDate = molad.toLocaleDateString('he-IL');
-    const localTime = molad.toLocaleTimeString('he-IL');
+    const localDate = molad.toLocaleDateString(L('he-IL','ru-RU'));
+    const localTime = molad.toLocaleTimeString(L('he-IL','ru-RU'));
     const { hours, parts } = getJewishMoladTime(molad);
 
     const row = document.createElement('tr');
@@ -2386,7 +2412,7 @@ function generateMolads(year) {
       <td>${index++}</td>
       <td>${localDate}</td>
       <td>${localTime}</td>
-      <td>${hours} שעות ו-${parts} חלקים</td>
+      <td>${L(`${hours} שעות ו-${parts} חלקים`, `${hours} ч. и ${parts} хелаким`)}</td>
     `;
     tbody.appendChild(row);
 
@@ -2493,27 +2519,27 @@ const lon = parseFloat(document.getElementById("lonInput").value) || 35.0;
 const zmanimMGA = getMagenAvrahamZmanim(dateStr, lat, lon);
 
   const zmanimArray = [
-    { name: "עלות השחר", time: alos },
-    { name: "הנץ החמה", time: zmanim.hanetzHachama },
-  //  { name: "סוף זמן שמע (מג\"א)", time: zmanim.magenAvraham.sofZmanShema },
-   { name: "סוף זמן שמע (מג\"א)", time: zmanimMGA.sofZmanShema },
-    { name: "סוף זמן שמע", time: zmanim.sofZmanShema },
- //   { name: "סוף זמן תפילה (מג\"א)", time: zmanim.magenAvraham.sofZmanTefila },
-    { name: "סוף זמן תפילה (מג\"א)", time: zmanimMGA.sofZmanTefila },
-    { name: "סוף זמן תפילה", time: zmanim.sofZmanTefila },
-    { name: "חצות היום", time: zmanim.chatzotYom },
-    { name: "מנחה קטנה", time: zmanim.minchaKetana },
-    { name: "פלג המנחה", time: zmanim.plagHamincha },
-    { name: "שקיעת החמה", time: zmanim.shkiatHachama },
-    { name: "רבינו תם", time: rabeinuTam },
-    { name: "חצות הלילה", time: zmanim.chatzotLyla }
+    { name: L("עלות השחר", "Алот ха-шахар (рассвет)"), time: alos },
+    { name: L("הנץ החמה", "Нец ха-хама (восход)"), time: zmanim.hanetzHachama },
+  //  { name: L("סוף זמן שמע (מג\"א)", "Конец времени Шма (Маген Авраам)"), time: zmanim.magenAvraham.sofZmanShema },
+   { name: L("סוף זמן שמע (מג\"א)", "Конец времени Шма (Маген Авраам)"), time: zmanimMGA.sofZmanShema },
+    { name: L("סוף זמן שמע", "Конец времени Шма (Гра)"), time: zmanim.sofZmanShema },
+ //   { name: L("סוף זמן תפילה (מג\"א)", "Конец времени молитвы (Маген Авраам)"), time: zmanim.magenAvraham.sofZmanTefila },
+    { name: L("סוף זמן תפילה (מג\"א)", "Конец времени молитвы (Маген Авраам)"), time: zmanimMGA.sofZmanTefila },
+    { name: L("סוף זמן תפילה", "Конец времени молитвы (Гра)"), time: zmanim.sofZmanTefila },
+    { name: L("חצות היום", "Хацот ха-йом (полдень)"), time: zmanim.chatzotYom },
+    { name: L("מנחה קטנה", "Минха ктана"), time: zmanim.minchaKetana },
+    { name: L("פלג המנחה", "Плаг а-минха"), time: zmanim.plagHamincha },
+    { name: L("שקיעת החמה", "Шкиат ха-хама (закат)"), time: zmanim.shkiatHachama },
+    { name: L("רבינו תם", "Рабейну Там"), time: rabeinuTam },
+    { name: L("חצות הלילה", "Хацот ха-лайла (полночь)"), time: zmanim.chatzotLyla }
   ];
   
 
 
 //zmanimArray.splice(3, 0,
-//  { name: "סוף זמן שמע (מג\"א)", time: zmanimMGA.sofZmanShema },
-//  { name: "סוף זמן תפילה (מג\"א)", time: zmanimMGA.sofZmanTefila }
+//  { name: L("סוף זמן שמע (מג\"א)", "Конец времени Шма (Маген Авраам)"), time: zmanimMGA.sofZmanShema },
+//  { name: L("סוף זמן תפילה (מג\"א)", "Конец времени молитвы (Маген Авраам)"), time: zmanimMGA.sofZmanTefila }
 //);
   // מצא את הזמן הבא
   let nextZman;
@@ -2527,7 +2553,7 @@ const zmanimMGA = getMagenAvrahamZmanim(dateStr, lat, lon);
   // אם אין עוד זמנים היום, בדוק את חצות הלילה
   if (!nextZman && nowMins > zmanim.shkiatHachama) {
     const chatzotLylaTomorrow = zmanim.chatzotLyla > nowMins ? zmanim.chatzotLyla : zmanim.chatzotLyla + 1440;
-    nextZman = { name: "חצות הלילה", time: chatzotLylaTomorrow };
+    nextZman = { name: L("חצות הלילה", "Хацот ха-лайла (полночь)"), time: chatzotLylaTomorrow };
   }
   
   const nextZmanElement = document.getElementById("nextZman");
@@ -2537,9 +2563,9 @@ const zmanimMGA = getMagenAvrahamZmanim(dateStr, lat, lon);
     const hours = Math.floor(timeLeft / 60);
     const minutes = Math.floor(timeLeft % 60);
     const timeStr = nextZman.time > 1440 ? fromMinutes(nextZman.time - 1440) : fromMinutes(nextZman.time);
-    nextZmanElement.textContent = `הזמן הבא: ${nextZman.name} - ${timeStr} (עוד ${hours}:${String(minutes).padStart(2, '0')})`;
+    nextZmanElement.textContent = L(`הזמן הבא: ${nextZman.name} - ${timeStr} (עוד ${hours}:${String(minutes).padStart(2, '0')})`, `Следующее время: ${nextZman.name} – ${timeStr} (через ${hours}:${String(minutes).padStart(2, '0')})`);
   } else {
-    nextZmanElement.textContent = "כל הזמנים עברו היום";
+    nextZmanElement.textContent = L("כל הזמנים עברו היום", "Все времена на сегодня прошли");
   }
 }
 
@@ -2554,18 +2580,18 @@ const lon = parseFloat(document.getElementById("lonInput").value) || 35.0;
 const zmanimMGA = getMagenAvrahamZmanim(dateStr, lat, lon);
   
   const zmanimArray = [
-    { name: "עלות השחר", time: alos },
-    { name: "הנץ החמה", time: zmanim.hanetzHachama },
-   { name: "סוף זמן שמע (מג\"א)", time: zmanimMGA.sofZmanShema },
-    { name: "סוף זמן שמע", time: zmanim.sofZmanShema },
-    { name: "סוף זמן תפילה (מג\"א)", time: zmanimMGA.sofZmanTefila },
-    { name: "סוף זמן תפילה", time: zmanim.sofZmanTefila },
-    { name: "חצות היום", time: zmanim.chatzotYom },
-    { name: "מנחה קטנה", time: zmanim.minchaKetana },
-    { name: "פלג המנחה", time: zmanim.plagHamincha },
-    { name: "שקיעת החמה", time: zmanim.shkiatHachama },
-    { name: "רבינו תם", time: rabeinuTam },
-    { name: "חצות הלילה", time: zmanim.chatzotLyla }
+    { name: L("עלות השחר", "Алот ха-шахар (рассвет)"), time: alos },
+    { name: L("הנץ החמה", "Нец ха-хама (восход)"), time: zmanim.hanetzHachama },
+   { name: L("סוף זמן שמע (מג\"א)", "Конец времени Шма (Маген Авраам)"), time: zmanimMGA.sofZmanShema },
+    { name: L("סוף זמן שמע", "Конец времени Шма (Гра)"), time: zmanim.sofZmanShema },
+    { name: L("סוף זמן תפילה (מג\"א)", "Конец времени молитвы (Маген Авраам)"), time: zmanimMGA.sofZmanTefila },
+    { name: L("סוף זמן תפילה", "Конец времени молитвы (Гра)"), time: zmanim.sofZmanTefila },
+    { name: L("חצות היום", "Хацот ха-йом (полдень)"), time: zmanim.chatzotYom },
+    { name: L("מנחה קטנה", "Минха ктана"), time: zmanim.minchaKetana },
+    { name: L("פלג המנחה", "Плаг а-минха"), time: zmanim.plagHamincha },
+    { name: L("שקיעת החמה", "Шкиат ха-хама (закат)"), time: zmanim.shkiatHachama },
+    { name: L("רבינו תם", "Рабейну Там"), time: rabeinuTam },
+    { name: L("חצות הלילה", "Хацот ха-лайла (полночь)"), time: zmanim.chatzotLyla }
   ];
  const listElement = document.getElementById("zmanimList");
   listElement.innerHTML = zmanimArray.map(z => 
@@ -3128,10 +3154,38 @@ document.getElementById("lonInput").addEventListener('change', updateCoordinates
 <script>
   // הודעת גובה לדף האם (index) כדי שה-iframe יתאים בדיוק
   if (document.documentElement.classList.contains('embed') && window.parent !== window) {
-    const sendHeight = () => parent.postMessage({ type: 'halacha-clock-height', height: document.documentElement.scrollHeight }, '*');
+    const sendHeight = () => parent.postMessage({ type: 'halacha-clock-height', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*');
     window.addEventListener('load', sendHeight);
     window.addEventListener('resize', sendHeight);
     setTimeout(sendHeight, 500);
+
+    // תרגום כותרות סטטיות לרוסית (במצב הטמעה בלבד)
+    const setT = (sel, txt, i) => { const el = document.querySelectorAll(sel)[i || 0]; if (el) el.textContent = txt; };
+    setT('.info-panel h3', 'Галахические времена дня:');
+    setT('.hour-info h3', '📏 Продолжительность галахических часов:');
+    setT('#moonSection h2', '🌙 Состояние луны');
+    setT('.molad-status-box strong', 'Прошло с последнего молада:', 0);
+    setT('.molad-status-box strong', 'Осталось до следующего молада:', 1);
+    const mh = document.querySelector('#moladTableSection h2');
+    if (mh) mh.innerHTML = '📅 Молады за год <span id="moladYearLabel">' + (document.getElementById('moladYearLabel') ? document.getElementById('moladYearLabel').textContent : '') + '</span>';
+    ['#', 'Дата', 'Время', 'Еврейское время'].forEach((t, i) => setT('#moladTableSection th', t, i));
+    document.documentElement.lang = 'ru'; document.body.style.direction = 'ltr';
+    document.querySelectorAll('.info-panel, .hour-info, #moladTableSection').forEach(el => { el.style.direction = 'ltr'; el.style.textAlign = 'left'; });
+
+    // קבלת פקודות מ-index: {type:'halacha-clock-set', view:'daily|temporal', panel:'none|zmanim|moon'}
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || d.type !== 'halacha-clock-set') return;
+      const root = document.documentElement.classList;
+      if (d.view) root.toggle('view-temporal', d.view === 'temporal');
+      if (d.panel) {
+        root.toggle('panel-zmanim', d.panel === 'zmanim');
+        root.toggle('panel-moon', d.panel === 'moon');
+      }
+      sendHeight();
+      setTimeout(sendHeight, 150);
+    });
+    if (window.ResizeObserver) new ResizeObserver(sendHeight).observe(document.body);
   }
 </script>
 </body>

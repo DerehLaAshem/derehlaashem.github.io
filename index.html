@@ -69,6 +69,12 @@
   .btn.primary:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(27,53,96,.32)}
   .btn.ghost{color:var(--navy);background:transparent}
   .btn.ghost:hover{background:var(--navy);color:#fff}
+  .clock-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+  .clock-btns .btn{padding:9px 20px;font-size:.95rem}
+  .clock-btns .btn.active{background:var(--navy);color:#fff}
+  #halachaClock + .clock-btns{margin-top:18px}
+  #clock{padding-bottom:20px}
+  #steps{padding-top:30px}
 
   /* ---------- Sections ---------- */
   section{padding:80px 0}
@@ -267,17 +273,46 @@
       <h2>Галахические часы</h2><div class="bar"></div>
       <p>Единые часы дня и ночи – по времени вашего местоположения.</p>
     </div>
+    <div class="clock-btns" role="group" aria-label="Режим часов">
+      <button type="button" class="btn ghost active" data-view="daily">День и ночь</button>
+      <button type="button" class="btn ghost" data-view="temporal">Весь день / вся ночь</button>
+    </div>
     <iframe id="halachaClock" src="hidush_grafika3.html?embed=1" title="Галахические часы" allow="geolocation" loading="lazy"
             style="display:block;width:100%;max-width:520px;height:520px;border:0;margin:0 auto;background:transparent"></iframe>
+    <div class="clock-btns" role="group" aria-label="Дополнительно">
+      <button type="button" class="btn ghost" data-panel="zmanim">Галахические времена</button>
+      <button type="button" class="btn ghost" data-panel="moon">Лунный месяц</button>
+    </div>
   </div>
 </section>
 <script>
-  window.addEventListener('message', function (e) {
-    if (e.data && e.data.type === 'halacha-clock-height') {
-      var f = document.getElementById('halachaClock');
-      if (f) f.style.height = e.data.height + 'px';
+  (function () {
+    var f = document.getElementById('halachaClock');
+    var state = { view: 'daily', panel: 'none' };
+    var btns = document.querySelectorAll('#clock .clock-btns .btn');
+
+    function send() {
+      if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'halacha-clock-set', view: state.view, panel: state.panel }, '*');
+      btns.forEach(function (b) {
+        var on = b.dataset.view ? b.dataset.view === state.view : b.dataset.panel === state.panel;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on);
+      });
     }
-  });
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.dataset.view) state.view = b.dataset.view;
+        else state.panel = (state.panel === b.dataset.panel) ? 'none' : b.dataset.panel;
+        send();
+      });
+    });
+    f.addEventListener('load', send);
+    send();
+
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'halacha-clock-height' && f) f.style.height = e.data.height + 'px';
+    });
+  })();
 </script>
 
 <!-- ============ Steps ============ -->
