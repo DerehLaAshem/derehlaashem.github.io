@@ -2660,7 +2660,9 @@ generateMolads(new Date().getFullYear());
         else if (nm === 'שמע') textR = 56;
       }
       const textX = centerX + Math.cos(angle) * (radius - textR);
-      const textY = centerY + Math.sin(angle) * (radius - textR);
+      // השמות ר"ת ועלות השחר מוזזים מעט למעלה
+      const lift = (name === 'ר"ת' || name === 'עלות השחר') ? 14 : 0;
+      const textY = centerY + Math.sin(angle) * (radius - textR) - lift;
       ctx.fillStyle = color;
       ctx.font = "bold 18px Arial";
       ctx.textAlign = "center";
