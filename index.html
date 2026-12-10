@@ -51,8 +51,6 @@
   nav ul{display:flex;gap:4px;list-style:none}
   nav a{padding:8px 14px;border-radius:999px;font-weight:500;font-size:.95rem;transition:.25s}
   nav a:hover{background:var(--navy);color:#fff}
-  nav a.nav-clock{background:linear-gradient(135deg,var(--navy),#2b4f8f);color:#fff;font-weight:700;margin-inline-start:6px;white-space:nowrap}
-  nav a.nav-clock:hover{background:var(--gold);color:var(--navy-dark)}
   .menu-btn{display:none;background:none;border:0;font-size:1.8rem;color:var(--navy);cursor:pointer}
 
   /* ---------- Hero ---------- */
@@ -71,11 +69,6 @@
   .btn.primary:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(27,53,96,.32)}
   .btn.ghost{color:var(--navy);background:transparent}
   .btn.ghost:hover{background:var(--navy);color:#fff}
-  .clock-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
-  .clock-btns .btn{padding:9px 20px;font-size:.95rem}
-  .clock-btns .btn.active{background:var(--navy);color:#fff}
-  #clock{padding-bottom:20px}
-  #steps{padding-top:30px}
 
   /* ---------- Sections ---------- */
   section{padding:80px 0}
@@ -238,7 +231,6 @@
         <li><a href="#chazal">Слова мудрецов</a></li>
         <li><a href="#faq">Вопросы</a></li>
         <li><a href="#contact">Контакты</a></li>
-        <li><a href="#clock" class="nav-clock">🕐 Часы Халаха</a></li>
       </ul>
     </nav>
   </div>
@@ -266,50 +258,6 @@
     <button id="qBtn">Ещё одно</button>
   </div>
 </div>
-
-<!-- ============ Halacha clock ============ -->
-<section id="clock">
-  <div class="container">
-    <div class="sec-head reveal">
-      <h2>Галахические часы</h2><div class="bar"></div>
-      <p>Единые часы дня и ночи – по времени вашего местоположения.</p>
-    </div>
-    <div class="clock-btns" role="group" aria-label="Режим часов">
-      <button type="button" class="btn ghost active" data-view="daily">День и ночь</button>
-      <button type="button" class="btn ghost" data-view="temporal">Весь день / вся ночь</button>
-    </div>
-    <iframe id="halachaClock" src="hidush_grafika3.html?embed=1" title="Галахические часы" allow="geolocation" loading="lazy"
-            style="display:block;width:100%;max-width:520px;height:520px;border:0;margin:0 auto;background:transparent"></iframe>
-  </div>
-</section>
-<script>
-  (function () {
-    var f = document.getElementById('halachaClock');
-    var state = { view: 'daily' };
-    var btns = document.querySelectorAll('#clock .clock-btns .btn');
-
-    function send() {
-      if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'halacha-clock-set', view: state.view }, '*');
-      btns.forEach(function (b) {
-        var on = b.dataset.view === state.view;
-        b.classList.toggle('active', on);
-        b.setAttribute('aria-pressed', on);
-      });
-    }
-    btns.forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.view = b.dataset.view;
-        send();
-      });
-    });
-    f.addEventListener('load', send);
-    send();
-
-    window.addEventListener('message', function (e) {
-      if (e.data && e.data.type === 'halacha-clock-height' && f) f.style.height = e.data.height + 'px';
-    });
-  })();
-</script>
 
 <!-- ============ Steps ============ -->
 <section id="steps">
