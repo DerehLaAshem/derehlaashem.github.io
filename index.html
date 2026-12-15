@@ -27,7 +27,6 @@
 
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Дерех ла-Шем – Тора, иудаизм и еврейские книги на русском">
-<meta name="description" content="Дерех ла-Шем — Путь к Всевышнему, образовательный сайт о Торе, иудаизме и еврейской вере на русском языке. Еврейские книги, уроки, статьи, мудрость мудрецов и путь к Всевышнему.">
 
 
 <meta name="robots" content="index, follow">
@@ -105,6 +104,22 @@
   .promo-author b{color:#fff}
   .promo-btn{display:inline-block;padding:13px 30px;border-radius:999px;background:linear-gradient(135deg,var(--gold-light),var(--gold));
     color:var(--navy-dark);font-weight:800;transition:.25s;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+  /* ---------- Random popup (every minute) ---------- */
+  .pop{position:fixed;right:20px;bottom:86px;z-index:60;width:min(320px,calc(100vw - 40px));background:#fff;border:1px solid var(--line);
+    border-radius:18px;box-shadow:0 16px 40px rgba(18,37,74,.25);padding:20px 20px 18px;overflow:hidden;
+    transform:translateX(120%);opacity:0;pointer-events:none;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .4s}
+  .pop.show{transform:none;opacity:1;pointer-events:auto}
+  .pop::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:linear-gradient(90deg,var(--gold),var(--gold-light))}
+  .pop .pop-kind{font-size:.72rem;font-weight:800;letter-spacing:.12em;color:var(--gold);text-transform:uppercase;margin-bottom:4px;padding-right:26px}
+  .pop h4{font-family:'Playfair Display',serif;color:var(--navy);font-size:1.1rem;line-height:1.3;margin-bottom:6px}
+  .pop p{font-size:.88rem;color:var(--muted);line-height:1.5;margin-bottom:12px}
+  .pop .pop-go{display:inline-block;padding:8px 20px;border-radius:999px;background:linear-gradient(135deg,var(--navy),#2b4f8f);color:#fff;font-weight:700;font-size:.9rem;transition:.25s}
+  .pop .pop-go:hover{transform:translateY(-2px)}
+  .pop .pop-x{position:absolute;top:10px;right:12px;width:28px;height:28px;border:0;background:none;font-size:1.4rem;line-height:1;color:var(--muted);cursor:pointer;border-radius:50%}
+  .pop .pop-x:hover{background:var(--bg);color:var(--navy)}
+  .pop .pop-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--gold);transform-origin:left;transform:scaleX(0)}
+  .pop.show .pop-bar{animation:popbar 10s linear forwards}
+  @keyframes popbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
   .promo-btns{display:flex;flex-wrap:wrap;gap:12px}
   .promo-btn:hover{transform:translateY(-2px)}
   .promo-btn.pdf{background:transparent;color:#fff;border:2px solid var(--gold-light);box-shadow:none;padding:11px 28px}
@@ -737,6 +752,38 @@ const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
 $('#yr').textContent = new Date().getFullYear();
+
+// Всплывающая реклама: первый раз через 5 секунд, затем каждые 20 секунд, на 10 секунд – случайная книга или статья
+(function(){
+  const INTERVAL = 20000, VISIBLE = 10000;
+  const pool = [
+    ...books.map(b => ({kind:'📖 КНИГА', item:b, btn:'Читать'})),
+    ...sites.map(s => ({kind:'📰 СТАТЬЯ', item:s, btn:'Читать'}))
+  ].filter(x => x.item && x.item.u);
+  if (!pool.length) return;
+  const el = document.createElement('div');
+  el.className = 'pop';
+  el.setAttribute('role','complementary');
+  el.innerHTML = '<button class="pop-x" aria-label="Закрыть">×</button><div class="pop-kind"></div><h4></h4><p></p><a class="pop-go" target="_blank" rel="noopener"></a><div class="pop-bar"></div>';
+  document.body.appendChild(el);
+  const $k = el.querySelector('.pop-kind'), $h = el.querySelector('h4'), $p = el.querySelector('p'), $a = el.querySelector('.pop-go');
+  let last = -1, hideT = null, hovered = false;
+  function hide(){ el.classList.remove('show'); clearTimeout(hideT); }
+  function show(){
+    if (document.hidden || hovered) return;
+    let i; do { i = Math.floor(Math.random() * pool.length); } while (pool.length > 1 && i === last);
+    last = i;
+    const {kind, item, btn} = pool[i];
+    $k.textContent = kind; $h.textContent = item.t; $p.textContent = item.d || item.c || '';
+    $a.textContent = btn + ' →'; $a.href = item.u;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(hideT); hideT = setTimeout(hide, VISIBLE);
+  }
+  el.querySelector('.pop-x').onclick = hide;
+  el.addEventListener('mouseenter', () => { hovered = true; clearTimeout(hideT); });
+  el.addEventListener('mouseleave', () => { hovered = false; hideT = setTimeout(hide, 4000); });
+  setTimeout(() => { show(); setInterval(show, INTERVAL); }, 5000);
+})();
 </script>
 </body>
 </html>
