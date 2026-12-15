@@ -768,7 +768,7 @@ $('#yr').textContent = new Date().getFullYear();
   document.body.appendChild(el);
   const $k = el.querySelector('.pop-kind'), $h = el.querySelector('h4'), $p = el.querySelector('p'), $a = el.querySelector('.pop-go');
   let last = -1, hideT = null, hovered = false;
-  function hide(){ el.classList.remove('show'); clearTimeout(hideT); }
+  function hide(){ el.classList.remove('show'); clearTimeout(hideT); hovered = false; }
   function show(){
     if (document.hidden || hovered) return;
     let i; do { i = Math.floor(Math.random() * pool.length); } while (pool.length > 1 && i === last);
@@ -779,9 +779,13 @@ $('#yr').textContent = new Date().getFullYear();
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(hideT); hideT = setTimeout(hide, VISIBLE);
   }
+  // После нажатия на × окно закрывается, но снова появится через интервал – на любом устройстве
   el.querySelector('.pop-x').onclick = hide;
-  el.addEventListener('mouseenter', () => { hovered = true; clearTimeout(hideT); });
-  el.addEventListener('mouseleave', () => { hovered = false; hideT = setTimeout(hide, 4000); });
+  // Наведение мыши учитываем только на устройствах с мышью (на телефоне оно «залипало»)
+  if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+    el.addEventListener('mouseenter', () => { hovered = true; clearTimeout(hideT); });
+    el.addEventListener('mouseleave', () => { hovered = false; hideT = setTimeout(hide, 4000); });
+  }
   setTimeout(() => { show(); setInterval(show, INTERVAL); }, 5000);
 })();
 </script>
