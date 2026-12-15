@@ -487,7 +487,7 @@ const books = [
   {t:'Кицур Шульхан Арух', c:'Галаха и практика', u:'https://toldot.com/cycles/cycles_302.html', d:'Законы еврейской жизни кратко и понятно. Хорошая отправная точка для соблюдения заповедей.'},
   {t:'Хаей Адам', c:'Галаха и практика', u:'hajej%20adam.html', d:'Классическое руководство по еврейскому закону на каждый день – полный текст на нашем сайте.'},
   {t:'Береги свою речь', c:'Галаха и практика', u:'https://toldot.com/articles/articles_580.html', d:'О законах охраны речи и о том, как не говорить дурного о людях.'},
-  {t:'Не вари козлёнка в молоке его матери', c:'Галаха и практика', u:'https://toldot.com/cycles/cycles_149.html', d:'Законы кашрута: разделение мясного и молочного.'},
+  {t:'Не вари козлёнка в молоке его матери', c:'Галаха и практика', u:'https://toldot.com/cycles/cycles_149.html', a:'Рав Лейб-Нахман Злотник', d:'Законы кашрута: разделение мясного и молочного.'},
   {t:'Орхот Шаббат («Пути субботы»)', c:'Галаха и практика', u:'orhot_shabat.html', d:'Практическая книга по законам субботы.'},
   {t:'Законы благословений', c:'Галаха и практика', u:'zakony_blagosloveniy_5_glav.html', d:'Законы благословений: что и когда говорить перед едой и после неё.'},
   {t:'Бишуль акум · законы о блюдах неевреев', c:'Галаха и практика', u:'Bishul_akum.html', d:'Законы кашрута о блюдах, приготовленных неевреями.'},
@@ -639,7 +639,7 @@ cats.forEach(c => {
 });
 function renderBooks(){
   const q = $('#bookSearch').value.trim().toLowerCase();
-  const list = books.filter(b => (activeCat === 'Все' || b.c === activeCat) && (b.t + b.d + b.c).toLowerCase().includes(q));
+  const list = books.filter(b => (activeCat === 'Все' || b.c === activeCat) && (b.t + b.d + b.c + (b.a || '')).toLowerCase().includes(q));
   $('#booksGrid').innerHTML = list.map(b => b.pdf ? `
     <div class="card">
       <div class="tag">${b.c}</div><h3>${b.t}</h3>
@@ -648,6 +648,7 @@ function renderBooks(){
     </div>` : `
     <a class="card" href="${b.u}" target="_blank" rel="noopener">
       <div class="tag">${b.c}</div><h3>${b.t}</h3>
+      ${b.a ? `<div class="author">Автор: ${b.a}</div>` : ''}
       <p>${b.d}</p><span class="go">Читать</span>
     </a>`).join('');
   $('#booksEmpty').style.display = list.length ? 'none' : 'block';
