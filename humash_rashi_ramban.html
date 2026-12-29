@@ -14,7 +14,7 @@ button:hover{background:var(--note)}
 .brand{font:bold clamp(20px,2.4vw,29px)/1.25 Arial,sans-serif;flex:none}
 .sep{height:28px;border-left:2px solid var(--accent)}
 #cur{font:600 clamp(13px,1.45vw,19px)/1.3 Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.tools{display:flex;align-items:center;gap:6px;margin-left:auto}
+.tools{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:nowrap}
 #search{width:clamp(100px,22vw,260px);cursor:text}#count{font:12px Arial;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .cbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 12px 8px;border-top:1px solid var(--line)}
 .cbtn{border:2px solid var(--c);color:var(--c);background:var(--paper);font-weight:normal;padding:5px 11px}
@@ -62,11 +62,21 @@ details.sub>summary{font-size:14px;font-weight:600}
 #subpanel{position:absolute;top:calc(100% + 6px);left:0;z-index:30;width:min(300px,90vw);max-height:60vh;overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:9px;box-shadow:0 9px 25px #0003;padding:8px}
 #subpanel[hidden]{display:none}#subpanel button{display:block;width:100%;text-align:left;margin-bottom:4px}
 #subpanel .vgrid{display:flex;flex-wrap:wrap;gap:4px}#subpanel .vgrid button{width:auto;margin:0;padding:5px 8px}
+.brk{display:none}
+@media(max-width:800px){
+.top-row{flex-wrap:wrap;gap:6px;padding:5px 8px}
+#cur,.sep{display:none}.brand{font-size:18px}
+.tools{display:contents}
+#menu,.subwrap,.brand{order:1}
+.brk{display:block;order:2;flex-basis:100%;height:0}
+#search{order:3;flex:1;min-width:80px;width:auto}#go,#smaller,#larger,#night{order:3;padding:7px 8px}
+#count{order:3;flex:0 1 auto;max-width:45vw;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#count:empty{display:none}
+}
 @media(max-width:800px){body{font-size:17px}.layout{display:block;margin:9px auto;padding:0 8px}
 aside{display:none;position:fixed;left:8px;top:120px;z-index:24;width:min(310px,88vw);max-height:70vh;box-shadow:0 12px 26px #0004}aside.open{display:block}.coms{margin-left:6px}}
 </style></head><body>
 <header class="top">
- <div class="top-row"><button id="menu" title="Содержание">☰</button><div class="subwrap"><button id="subbtn" title="Перейти к главе / стиху">§ Главы</button><div id="subpanel" hidden></div></div><span class="brand">Танах</span><span class="sep"></span><span id="cur"></span>
+ <div class="top-row"><button id="menu" title="Содержание">☰</button><div class="subwrap"><button id="subbtn" title="Перейти к главе / стиху">§ Главы</button><div id="subpanel" hidden></div></div><span class="brand">Танах</span><span class="sep"></span><span id="cur"></span><span class="brk"></span>
   <div class="tools"><span id="count"></span><input id="search" placeholder="Поиск по всему Танаху"><button id="go" title="Следующее совпадение">🔍</button><button id="smaller">А−</button><button id="larger">А+</button><button id="night">☾</button></div></div>
  <div class="cbar" id="cbar"></div>
 </header>
@@ -147,7 +157,7 @@ async function show(i,keep){
  if(prevBook!==cur.book||prevBook.top!==cur.book.top||!$('#cbar').children.length)buildBar();
  const b=cur.book,txt=await loadText(b);
  $('#title').textContent=cur.kind==='par'?'Недельный раздел '+cur.label:b.name;
- $('#subtitle').textContent=cur.kind==='par'?'Книга '+b.name:cur.label;
+ $('#subtitle').textContent=cur.kind==='par'?'Книга '+b.name:'';$('#subtitle').hidden=cur.kind!=='par';
  $('#cur').textContent=b.name+' — '+cur.label;
  const box=$('#text');box.innerHTML='';
  if(!txt){box.innerHTML='<p class="msg">Текст этой книги не найден.</p>'}
@@ -269,7 +279,7 @@ async function jump(){
  else target=d.querySelector('.vt');
  const ms=target?markIn(target):[];
  if(ms[0]){ms[0].classList.add('active-mark');ms[0].scrollIntoView({behavior:'smooth',block:'center'})}
- $('#count').textContent=(hi+1)+' / '+hits.length+' · '+h.book.name+(h.k?' · '+IDX.commentaries.find(x=>x.id===h.k).name:'');
+ $('#count').textContent=(hi+1)+' / '+hits.length+' · '+h.book.name+' · Гл. '+h.ch+', стх. '+h.v+(h.k?' · '+IDX.commentaries.find(x=>x.id===h.k).name:'');
 }
 $('#search').addEventListener('keydown',e=>{if(e.key==='Enter')jump()});
 $('#search').addEventListener('input',()=>{if(!$('#search').value){query='';hits=[];unmark();$('#count').textContent=''}});
