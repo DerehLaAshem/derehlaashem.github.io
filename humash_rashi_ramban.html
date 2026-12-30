@@ -53,6 +53,14 @@ aside .sec.active{background:var(--note);font-weight:bold;border-left:3px solid 
 .msg{font:13px Arial;opacity:.7;margin:4px 0}
 .intro{margin:0 0 1.5em}.intro summary{font:bold 16px Arial;color:var(--accent);text-align:center}
 .intro .body{font-size:.82em;color:var(--c)}
+
+.cjoin{color:var(--accent);margin:0 4px;font-size:1.1em;user-select:none;opacity:.7}
+.cgroup{display:inline-flex;align-items:center;border:1px solid #ddd;border-radius:6px;padding:1px 2px;margin:0 4px;background:#fafafa}
+.cgroup .cbtn{margin:0 1px}
+.dibbur{background:color-mix(in srgb,var(--c) 18%,transparent);border-radius:3px;padding:0 3px;font-weight:500}
+.intro-btn{display:block;margin:0 auto 1em;padding:8px 16px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer}
+.intro-btn:hover{background:var(--accent);filter:brightness(1.15);color:#fff}
+
 mark{background:#ffe48b;color:#222}.active-mark{background:#ff9d3a;outline:2px solid #d47700}
 .bottom{display:flex;justify-content:space-between;gap:12px;margin-top:35px;padding-top:15px;border-top:1px solid var(--line)}
 .bottom button:disabled{opacity:.35;cursor:default}
@@ -133,13 +141,25 @@ function buildNav(){
 }
 function buildBar(){
  const bar=$('#cbar');bar.innerHTML='';
+ let group = null;
  for(const c of IDX.commentaries){
   if(!c.for.includes(cur.book.top))continue;
   const b=document.createElement('button');b.className='cbtn';b.textContent=c.name;b.style.setProperty('--c',c.color);
   b.setAttribute('aria-pressed',active.has(c.id));
   b.onclick=()=>{active.has(c.id)?active.delete(c.id):active.add(c.id);localStorage.setItem('tanakh-comms',JSON.stringify([...active]));
    b.setAttribute('aria-pressed',active.has(c.id));refreshOpen();status();renderIntro()};
-  bar.append(b);
+  // Group Rashi + Siftei Chachamim together
+  if(c.id === 'rashi'){
+    group = document.createElement('span');
+    group.className = 'cgroup';
+    group.append(b);
+    bar.append(group);
+  } else if(c.id === 'sifsei-hachamim' && group){
+    group.append(b);
+    group = null;
+  } else {
+    bar.append(b);
+  }
  }
  const st=document.createElement('span');st.id='status';bar.append(st);
 }
@@ -184,12 +204,24 @@ async function show(i,keep){
 }
 async function renderIntro(){
  const el=$('#intro');el.innerHTML='';
- if(!(cur.from[0]===1&&cur.from[1]===1))return;
+ // Show intro button for the current book if the commentary has an introduction
  for(const c of IDX.commentaries){
-  if(!active.has(c.id)||!c.for.includes(cur.book.top))continue;
+  if(!active.has(c.id)||!c.for.includes(cur.book.top)) continue;
   const d=await loadCom(c.id,cur.book);
-  if(d&&d.intro){const x=document.createElement('details');x.className='intro';x.style.setProperty('--c',c.color);
-   x.innerHTML=`<summary>Предисловие: ${c.name}</summary><div class="body">${d.intro}</div>`;el.append(x)}
+  if(d && d.intro){
+   const btn=document.createElement('button');
+   btn.className='intro-btn';
+   btn.textContent='📖 Предисловие: '+c.name;
+   btn.style.setProperty('--c',c.color);
+   const panel=document.createElement('div');
+   panel.className='intro';
+   panel.style.setProperty('--c',c.color);
+   panel.hidden=true;
+   panel.innerHTML='<div class="body">'+d.intro+'</div>';
+   btn.onclick=()=>{panel.hidden=!panel.hidden; btn.textContent=panel.hidden?('📖 Предисловие: '+c.name):('📖 Скрыть предисловие: '+c.name)};
+   el.append(btn);
+   el.append(panel);
+  }
  }
 }
 
@@ -217,10 +249,40 @@ async function fill(d){
  if(!active.size){box.innerHTML='<p class="msg">Выберите комментарии кнопками вверху страницы.</p>';return}
  const list=IDX.commentaries.filter(c=>active.has(c.id)&&c.for.includes(cur.book.top));
  const res=await Promise.all(list.map(async c=>{const f=await loadCom(c.id,cur.book);return[c,f&&f.data&&f.data[ch]&&toArr(f.data[ch][v])]}));
+ const txt = await loadText(cur.book);
+ const verseText = (txt && txt.chapters[ch] && txt.chapters[ch][v]) || '';
+ const verseWords = new Set(verseText.toLowerCase().replace(/[«»"".,;:!?()\[\]]/g,'').split(/\s+/).filter(w=>w.length>3));
+ function highlight(t, isFirst){
+  if(!isFirst) return t;
+  // Rashi: <b>...</b> is the dibbur (shown as underline)
+  t = t.replace(/<b>([^<]+)<\/b>/, function(m, content){
+    return '<span class="dibbur">' + content + '</span>';
+  });
+  if(t.indexOf('class="dibbur"') !== -1) return t;
+  // Ramban: «quote»
+  t = t.replace(/^(\s*<p>\s*)?«([^»]+)»/, function(m, pre, quote){
+    return (pre||'') + '<span class="dibbur">«' + quote + '»</span>';
+  });
+  if(t.indexOf('class="dibbur"') !== -1) return t;
+  // Ibn Ezra: — Word.
+  t = t.replace(/^(\s*<p>\s*)?—\s*([^.—]{2,35})\./, function(m, pre, word){
+    return (pre||'') + '— <span class="dibbur">' + word.trim() + '</span>.';
+  });
+  if(t.indexOf('class="dibbur"') !== -1) return t;
+  // Hebrew opening
+  t = t.replace(/^(\s*<p>\s*)([\u0590-\u05FF][^<>\n]{1,30})/, function(m, pre, heb){
+    return (pre||'') + '<span class="dibbur">' + heb.trim() + '</span>';
+  });
+  return t;
+}
  box.innerHTML='';let n=0;
  for(const[c,arr]of res){if(!arr||!arr.length)continue;n++;
   const e=document.createElement('div');e.className='com';e.style.setProperty('--c',c.color);
-  e.innerHTML=`<span class="tag">${c.name}</span>`+arr.map(t=>/^\s*<p/.test(t)?t:'<p>'+t+'</p>').join('');box.append(e)}
+  const htmlParts = arr.map((t, idx) => {
+   const clean = /^\s*<p/.test(t) ? t : '<p>'+t+'</p>';
+   return highlight(clean, idx === 0);
+  });
+  e.innerHTML=`<span class="tag">${c.name}</span>`+htmlParts.join('');box.append(e)}
  if(!n)box.innerHTML='<p class="msg">К этому стиху в выбранных комментариях ничего нет.</p>';
 }
 function refreshOpen(){document.querySelectorAll('.v.open').forEach(fill)}
