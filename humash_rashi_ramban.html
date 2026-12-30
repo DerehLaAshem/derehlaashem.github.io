@@ -11,11 +11,21 @@ button,input{font:14px Arial,sans-serif;border:1px solid var(--line);border-radi
 button:hover{background:var(--note)}
 .top{position:sticky;top:0;z-index:20;background:var(--paper);box-shadow:0 2px 8px #0001}
 .top-row{display:flex;align-items:center;gap:10px;padding:5px 12px;min-height:44px}
-.brand{font:bold clamp(20px,2.4vw,29px)/1.25 Arial,sans-serif;flex:none}
+.brand{font:800 clamp(26px,3.2vw,38px)/1.1 "Segoe UI",system-ui,Arial,sans-serif;flex:none;letter-spacing:-.5px;background:linear-gradient(120deg,#2d3436 0%,#6c5ce7 50%,#e84393 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.dark .brand{background:linear-gradient(120deg,#dfe6e9 0%,#a29bfe 50%,#fd79a8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
 .sep{height:28px;border-left:2px solid var(--accent)}
 #cur{font:600 clamp(13px,1.45vw,19px)/1.3 Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tools{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:nowrap}
-#search{width:clamp(100px,22vw,260px);cursor:text;flex:0 0 auto}#count{font:12px Arial;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis;text-align:right;flex:0 1 auto;min-width:0}
+#search{width:clamp(100px,22vw,260px);cursor:text;flex:0 0 auto}
+#search-coms{font:11px/1 system-ui,Arial;padding:6px 9px;border-radius:999px;border:1.5px solid #6c5ce7;background:linear-gradient(135deg,#a29bfe 0%,#6c5ce7 100%);color:#fff;cursor:pointer;margin-left:2px;white-space:nowrap;font-weight:600;letter-spacing:.3px;box-shadow:0 2px 6px #6c5ce733;transition:all .15s ease}
+#search-coms:hover{filter:brightness(1.08);transform:translateY(-1px)}
+#search-coms.on{background:linear-gradient(135deg,#fd79a8 0%,#e84393 100%);border-color:#e84393;box-shadow:0 2px 8px #e8439344}
+#results{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;max-height:50vh;overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0003;display:none}
+#results.open{display:block}
+#results .hit{padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer;font:13px Arial}
+#results .hit:hover{background:var(--note)}
+#results .hit b{color:var(--accent)}
+#results .src{font-size:11px;opacity:.7;margin-top:2px}#count{font:12px Arial;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis;text-align:right;flex:0 1 auto;min-width:0}
 .cbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 12px 8px;border-top:1px solid var(--line)}
 .cbtn{border:2px solid var(--c);color:var(--c);background:var(--paper);font-weight:normal;padding:5px 11px}
 .cbtn:hover{background:var(--paper);filter:brightness(.95)}
@@ -24,6 +34,7 @@ button:hover{background:var(--note)}
 .layout{max-width:1320px;margin:17px auto;padding:0 14px;display:grid;grid-template-columns:270px minmax(0,1fr);gap:17px;align-items:start}
 aside{position:sticky;top:130px;max-height:calc(100vh - 145px);overflow:auto;background:var(--paper);padding:12px;border:1px solid var(--line);border-radius:11px;font-family:Arial,sans-serif}
 aside h2{font:700 18px Arial;margin:0 0 10px}
+.copyright{margin-top:16px;padding-top:10px;border-top:1px solid var(--line);font:11px/1.4 Arial;opacity:.65;text-align:center}
 summary{cursor:pointer;font-weight:bold;padding:7px 4px}
 details.grp>summary{font-size:16px;border-bottom:3px solid var(--gc);color:var(--gc);border-radius:4px 4px 0 0;padding-left:8px}
 details.grp.g0{--gc:#765a35}details.grp.g1{--gc:#1f6fb5}details.grp.g2{--gc:#2e8b57}
@@ -73,22 +84,30 @@ details.sub>summary{font-size:14px;font-weight:600}
 .brk{display:none}
 @media(max-width:800px){
 .top-row{flex-wrap:wrap;gap:6px;padding:5px 8px}
-#cur,.sep{display:none}.brand{font-size:18px}
+.sep{display:none}.brand{font-size:22px;margin-left:6px}#cur{display:inline;order:1;font-size:11px;opacity:.7;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:35vw}
 .tools{display:contents}
-#menu,.subwrap,.brand{order:1}
+#menu,.subwrap{order:1}
+.brand{order:1}
+#count{order:1;margin-left:6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;opacity:.85;max-width:40vw}#count:empty{display:none}
 .brk{display:block;order:2;flex-basis:100%;height:0}
-#search{order:3;flex:1;min-width:80px;width:auto}#go,#smaller,#larger,#night{order:3;padding:7px 8px}
-#count{order:3;flex:0 1 auto;max-width:45vw;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#count:empty{display:none}
+.tools>div{order:3;flex:1;min-width:80px}
+#search{order:3;flex:1;min-width:60px;width:auto}
+#go{order:3;padding:7px 8px}
+#search-coms{order:3;padding:5px 7px;font-size:10px}
+#smaller{order:3;padding:7px 8px}
+#larger{order:3;padding:7px 8px}
+#night{order:3;padding:7px 8px}
 }
 @media(max-width:800px){body{font-size:17px}.layout{display:block;margin:9px auto;padding:0 8px}
 aside{display:none;position:fixed;left:8px;top:120px;z-index:24;width:min(310px,88vw);max-height:70vh;box-shadow:0 12px 26px #0004}aside.open{display:block}.coms{margin-left:6px}}
 </style></head><body>
 <header class="top">
  <div class="top-row"><button id="menu" title="Содержание">☰</button><div class="subwrap"><button id="subbtn" title="Перейти к главе / стиху">§ Главы</button><div id="subpanel" hidden></div></div><span class="brand">Танах</span><span class="sep"></span><span id="cur"></span><span class="brk"></span>
-  <div class="tools"><span id="count"></span><input id="search" placeholder="Поиск по всему Танаху"><button id="go" title="Следующее совпадение">🔍</button><button id="smaller">А−</button><button id="larger">А+</button><button id="night">☾</button></div></div>
+  <div class="tools"><span id="count"></span><div style="position:relative;display:flex;flex:1;min-width:80px"><input id="search" placeholder="Поиск по тексту Танаха" style="flex:1"><div id="results"></div></div><button id="go" title="Следующее совпадение">🔍</button><button id="search-coms" title="Искать также в комментариях">Комм+</button><button id="smaller">А−</button><button id="larger">А+</button><button id="night">☾</button></div></div>
  <div class="cbar" id="cbar"></div>
 </header>
-<div class="layout"><aside id="side"><h2>Содержание</h2><nav id="nav"></nav></aside>
+<div class="layout"><aside id="side"><h2>Содержание</h2><nav id="nav"></nav>
+<div class="copyright">© Все права защищены.<br>Текст Танаха и комментарии<br>предназначены для личного<br>изучения.</div></aside>
 <main class="paper"><h1 id="title"></h1><h2 class="sec-title" id="subtitle"></h2><div id="intro"></div><div id="text"><p class="msg">Загрузка…</p></div>
 <p class="source">Нажмите на стих, чтобы открыть выбранные комментарии. Текст русского перевода публикуется с разрешения издательства «Мосад рав Кук» (по сайту Toldot.com). [Квадратные скобки] — добавления переводчика.</p>
 <div class="bottom"><button id="prev">← Предыдущий раздел</button><button id="next">Следующий раздел →</button></div></main></div>
@@ -292,18 +311,39 @@ const strip=t=>t.replace(/<[^>]+>/g,' ').toLowerCase();
 async function collect(){
  hits=[];hi=-1;const q=query.toLowerCase();if(!q)return;
  const books=IDX.groups.flatMap(g=>g.books).filter(b=>b.text);
+ const withComs = $('#search-coms').classList.contains('on');
  let done=0;const total=books.length;$('#count').textContent='Поиск… 0/'+total;
  const per=await Promise.all(books.map(async b=>{
   const out=[];const txt=await loadText(b);if(!txt){done++;return out}
-  const list=IDX.commentaries.filter(c=>c.for.includes(b.top));
-  const coms=(await Promise.all(list.map(async c=>{const f=await loadCom(c.id,b);return f&&f.data?[c.id,f.data]:null}))).filter(Boolean);
+  let coms=[];
+  if(withComs){
+   const list=IDX.commentaries.filter(c=>c.for.includes(b.top));
+   coms=(await Promise.all(list.map(async c=>{const f=await loadCom(c.id,b);return f&&f.data?[c.id,f.data]:null}))).filter(Boolean);
+  }
   for(const ch of num(txt.chapters))for(const v of num(txt.chapters[ch])){
    if(strip(txt.chapters[ch][v]).includes(q))out.push({book:b,ch,v,k:null});
-   for(const[id,data]of coms){const x=data[ch]&&toArr(data[ch][v]);if(x&&x.some(t=>strip(t).includes(q)))out.push({book:b,ch,v,k:id})}
+   if(withComs) for(const[id,data]of coms){const x=data[ch]&&toArr(data[ch][v]);if(x&&x.some(t=>strip(t).includes(q)))out.push({book:b,ch,v,k:id})}
   }
   done++;$('#count').textContent='Поиск… '+done+'/'+total;return out;
  }));
  hits=per.flat();
+ showResults();
+}
+function showResults(){
+ const box=$('#results');box.innerHTML='';
+ if(!hits.length){box.classList.remove('open');return}
+ const order=IDX.groups.flatMap(g=>g.books).filter(b=>b.text);
+ hits.slice(0,80).forEach((h,i)=>{
+  const el=document.createElement('div');el.className='hit';
+  el.innerHTML=`<b>${h.book.name}</b> · гл. ${h.ch}, стх. ${h.v}`+(h.k?' · '+IDX.commentaries.find(c=>c.id===h.k).name:'')+`<div class="src">нажмите, чтобы открыть</div>`;
+  el.onclick=()=>goToHit(i);
+  box.append(el);
+ });
+ if(hits.length>80){const m=document.createElement('div');m.className='hit';m.style.opacity='.6';m.textContent='…и ещё '+(hits.length-80);box.append(m)}
+ box.classList.add('open');
+}
+async function goToHit(i){
+ hi=i-1;$('#results').classList.remove('open');await jump();
 }
 function unmark(){document.querySelectorAll('mark').forEach(m=>{m.replaceWith(document.createTextNode(m.textContent))});$('#text').normalize()}
 function markIn(root){
@@ -343,8 +383,17 @@ async function jump(){
  if(ms[0]){ms[0].classList.add('active-mark');ms[0].scrollIntoView({behavior:'smooth',block:'center'})}
  $('#count').textContent=(hi+1)+' / '+hits.length+' · '+h.book.name+' · Гл. '+h.ch+', стх. '+h.v+(h.k?' · '+IDX.commentaries.find(x=>x.id===h.k).name:'');
 }
+$('#search-coms').onclick=async()=>{
+  const b=$('#search-coms');
+  b.classList.toggle('on');
+  b.textContent = b.classList.contains('on') ? 'Комм−' : 'Комм+';
+  const v=$('#search').value.trim();
+  if(v){query='';hits=[];hi=-1;await jump();}
+};
 $('#search').addEventListener('keydown',e=>{if(e.key==='Enter')jump()});
-$('#search').addEventListener('input',()=>{if(!$('#search').value){query='';hits=[];unmark();$('#count').textContent=''}});
+$('#search').addEventListener('input',()=>{if(!$('#search').value){query='';hits=[];unmark();$('#count').textContent='';$('#results').classList.remove('open')}});
+$('#search').addEventListener('focus',()=>{if(hits.length)showResults()});
+$('#search').addEventListener('click',()=>{if(hits.length)showResults()});
 $('#go').onclick=jump;
 
 /* ---------- интерфейс ---------- */
@@ -353,4 +402,5 @@ $('#menu').onclick=()=>$('#side').classList.toggle('open');
 $('#larger').onclick=()=>{size=Math.min(32,size+1);$('#text').style.fontSize=size+'px'};
 $('#smaller').onclick=()=>{size=Math.max(13,size-1);$('#text').style.fontSize=size+'px'};
 $('#night').onclick=()=>document.body.classList.toggle('dark');
+document.addEventListener('click',e=>{if(!e.target.closest('#search')&&!e.target.closest('#results')&&!e.target.closest('#go'))$('#results').classList.remove('open')});
 </script></body></html>
