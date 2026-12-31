@@ -46,7 +46,7 @@
     --radius:20px; --shadow:0 10px 30px rgba(27,53,96,.08);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
+  html{scroll-behavior:smooth;scroll-padding-top:140px}
   body{font-family:'Manrope',sans-serif;background:var(--bg);color:var(--text);line-height:1.7;font-size:17px}
   h1,h2,h3{font-family:'Playfair Display',serif;color:var(--navy);line-height:1.25}
   a{color:inherit;text-decoration:none}
@@ -790,6 +790,227 @@ $('#yr').textContent = new Date().getFullYear();
     el.addEventListener('mouseleave', () => { hovered = false; hideT = setTimeout(hide, 4000); });
   }
   setTimeout(() => { show(); setInterval(show, INTERVAL); }, 5000);
+})();
+</script>
+<!-- ============ Поиск по всему сайту ============ -->
+<style>
+.ss-bar{display:flex;gap:8px;padding:0 0 10px}
+.ss-bar input,.ss-top input{flex:1;min-width:0;padding:11px 20px;border-radius:999px;border:1.5px solid var(--gold);background:#fff;font:inherit;font-size:16px;color:var(--text)}
+.ss-bar button,.ss-top button{padding:10px 22px;border-radius:999px;border:0;background:var(--navy);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.ss-page{position:fixed;inset:0;z-index:200;background:var(--bg);overflow-y:auto;display:none}
+.ss-page.open{display:block}
+.ss-top{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0}
+.ss-top .container{display:flex;gap:8px}
+.ss-status{color:var(--muted);margin:14px 0}
+.ss-res{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 22px;margin-bottom:14px;overflow-wrap:anywhere}
+.ss-res h3 a{text-decoration:underline}
+.ss-where{font-size:.85rem;color:var(--muted)}
+.ss-hit{display:block;margin-top:8px;border-inline-start:3px solid var(--gold-light);padding-inline-start:12px}
+.ss-res mark{background:var(--gold-light)}
+.ss-res summary{cursor:pointer;margin-top:10px;font-weight:700;color:var(--navy)}
+</style>
+<div class="ss-page" id="ssPage" role="dialog" aria-label="Результаты поиска">
+  <div class="ss-top"><form class="container" id="ssForm2"><input type="search" id="ssInput2" dir="auto" aria-label="Поиск по сайту"><button>Найти</button><button type="button" id="ssClose" aria-label="Закрыть">×</button></form></div>
+  <div class="container"><label class="ss-status" style="display:block"><input type="checkbox" id="ssComs"> Искать также в комментариях (загрузка дольше)</label><p class="ss-status" id="ssStatus" aria-live="polite"></p><div id="ssResults"></div><p><button type="button" class="btn ghost" id="ssMore" hidden>Показать ещё</button></p></div>
+</div>
+<script>
+(function(){
+  const header = document.querySelector('header');
+  header.insertAdjacentHTML('beforeend', '<form class="container ss-bar" id="ssForm"><input type="search" id="ssInput" dir="auto" placeholder="Поиск по всему сайту…" aria-label="Поиск по всему сайту"><button>Найти</button></form>');
+  const el = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+
+  // Без учёта регистра, ё/е и огласовок; map хранит позиции в исходном тексте
+  function norm(s){
+    let out = ''; const map = [];
+    for (let i = 0; i < s.length; i++){
+      if (/[\u0591-\u05BD\u05BF-\u05C7\u0301]/.test(s[i])) continue;
+      const c = s[i].toLowerCase()[0];
+      out += c === 'ё' ? 'е' : c; map.push(i);
+    }
+    map.push(s.length);
+    return {out, map};
+  }
+
+  const docs = [];
+  const add = (title, url, where, text) => docs.push({title, url, where, text: clean(text)});
+  const local = new Map();   // адрес страницы -> название
+  const failed = [];
+  function queue(href, title, base){
+    if (!href) return;
+    let u; try { u = new URL(href, base || location.href); } catch(e){ return; }
+    u.hash = ''; u.search = '';
+    if (u.origin !== location.origin || !/\.html?$/i.test(u.pathname)) return;
+    if (u.pathname === location.pathname || /\/index\.html?$/i.test(u.pathname)) return;
+    if (!local.has(u.href)) local.set(u.href, title || '');
+  }
+
+  // 1. Главная страница: каталоги и разделы
+  books.forEach(b => { add(b.t, b.u, 'Книги · ' + b.c, [b.t, b.a, b.d].join(' ')); queue(b.u, b.t); });
+  sites.forEach(s => { add(s.t, s.u, 'Статьи · ' + s.c, s.t + ' ' + s.d); queue(s.u, s.t); });
+  videos.forEach(v => add(v.t, '#videos', 'Видео · ' + v.c, v.t + ' ' + (v.d || '')));
+  chazal.forEach(c => add(c.s, '#chazal', 'Слова мудрецов', [c.he, c.q, c.d].join(' ')));
+  document.querySelectorAll('#faq details').forEach(d => add(d.querySelector('summary').textContent, '#faq', 'Частые вопросы', d.textContent));
+  document.querySelectorAll('section[id]').forEach(s => {
+    const parts = [...s.querySelectorAll('h2, .sec-head p, #steps h3, #steps p')].map(x => x.textContent);
+    if (parts.length) add(parts[0], '#' + s.id, 'Главная страница', parts.join(' '));
+  });
+
+  // 2. Полный текст остальных страниц сайта (и страниц, на которые они ссылаются)
+  async function load(url){
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw 0;
+      const buf = await r.arrayBuffer();
+      const head = new TextDecoder().decode(buf.slice(0, 3000));
+      const cs = (head.match(/charset=["']?([\w-]+)/i) || [])[1] || 'utf-8';
+      const page = new DOMParser().parseFromString(new TextDecoder(cs).decode(buf), 'text/html');
+      page.querySelectorAll('a[href]').forEach(a => queue(a.getAttribute('href'), '', url));
+      page.querySelectorAll('script,style,noscript,template').forEach(x => x.remove());
+      page.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,td,br,section').forEach(x => x.after(' '));
+      add(local.get(url) || clean(page.title) || decodeURIComponent(url.split('/').pop()), url, 'Текст страницы', page.body.textContent);
+    } catch(e){ failed.push(url); }
+  }
+  let indexing = null, ready = false, limit = 100;
+  function buildIndex(){
+    return indexing || (indexing = (async () => {
+      const done = new Set();
+      for (;;){
+        const next = [...local.keys()].filter(u => !done.has(u)).slice(0, 6);
+        if (!next.length) break;
+        next.forEach(u => done.add(u));
+        await Promise.all(next.map(load));
+        if (el('ssPage').classList.contains('open')) search();
+      }
+      ready = true; search();
+    })());
+  }
+
+  // 3. Танах и комментарии: файлы data/*.js вида TD("ключ", {...})
+  const CHUMASH = 'humash_rashi_ramban.html';
+  let tanakhIdx = null;
+  async function getTD(key){
+    try {
+      const r = await fetch(`data/${key}.js`);
+      if (!r.ok) return null;
+      const s = await r.text();
+      return JSON.parse(s.slice(s.indexOf(',') + 1, s.lastIndexOf(')')));
+    } catch(e){ return null; }
+  }
+  const strip = h => String(h).replace(/<\/?(p|br|div)\b[^>]*>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ');
+  // номера разделов считаются так же, как на странице Танаха
+  function tanakhBooks(){
+    const out = []; let n = 0;
+    tanakhIdx.groups.forEach(g => g.books.forEach(b => {
+      if (!b.text) return;
+      const secs = b.parashot ? b.parashot.map(p => [p.from, p.to]) : Array.from({length: b.chapters}, (_, i) => [[i+1, 1], [i+1, 9999]]);
+      out.push({b, top: g.name, secs, first: n}); n += secs.length;
+    }));
+    return out;
+  }
+  const le = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]);
+  function addVerse(x, ch, v, com, text){
+    const i = x.secs.findIndex(([f, t]) => le(f, [+ch, +v]) && le([+ch, +v], t));
+    if (i < 0) return;
+    add(`${x.b.name} ${ch}:${v}`, `${CHUMASH}#${x.first + i}&v=${ch}:${v}${com ? '&c=' + com.id : ''}`, com ? com.name : 'Танах', strip(text));
+  }
+  async function inBatches(list, fn){
+    for (let i = 0; i < list.length; i += 6){
+      await Promise.all(list.slice(i, i + 6).map(fn));
+      if (i % 30 === 24 && el('ssPage').classList.contains('open')) search();
+    }
+  }
+  let textJob = null, comJob = null, busy = 0;
+  async function loadText(){
+    tanakhIdx = await getTD('index');
+    if (!tanakhIdx){ failed.push('data/index.js'); return; }
+    await inBatches(tanakhBooks(), async x => {
+      const d = await getTD('text/' + x.b.id);
+      if (!d){ failed.push(x.b.id); return; }
+      for (const ch in d.chapters) for (const v in d.chapters[ch]) addVerse(x, ch, v, null, d.chapters[ch][v]);
+    });
+  }
+  async function loadComs(){
+    await textJob;
+    if (!tanakhIdx) return;
+    const jobs = [];
+    tanakhBooks().forEach(x => tanakhIdx.commentaries.forEach(c => {
+      if ((c.id === 'ibn-ezra' ? ['Тора'] : c.for).includes(x.top)) jobs.push([x, c]);
+    }));
+    await inBatches(jobs, async ([x, c]) => {
+      const d = await getTD(c.id + '/' + x.b.id);
+      if (!d || !d.data) return;   // не для каждой книги есть комментарий
+      for (const ch in d.data) for (const v in d.data[ch]) addVerse(x, ch, v, c, [].concat(d.data[ch][v]).join(' '));
+    });
+  }
+  function buildTanakh(){
+    const start = job => { busy++; return job.finally(() => { busy--; search(); }); };
+    if (!textJob) textJob = start(loadText());
+    if (el('ssComs').checked && !comJob) comJob = start(loadComs());
+  }
+
+  function snippet(d, n, at, words){
+    const from = Math.max(0, n.map[at] - 90), to = Math.min(d.text.length, n.map[at] + 140);
+    const piece = d.text.slice(from, to), p = norm(piece);
+    const marks = [];
+    words.forEach(w => { for (let i = p.out.indexOf(w); i >= 0; i = p.out.indexOf(w, i + w.length)) marks.push([p.map[i], p.map[i + w.length - 1] + 1]); });
+    marks.sort((a, b) => a[0] - b[0]);
+    let html = '', last = 0;
+    marks.forEach(([a, b]) => { if (a < last) return; html += esc(piece.slice(last, a)) + '<mark>' + esc(piece.slice(a, b)) + '</mark>'; last = b; });
+    html += esc(piece.slice(last));
+    // ссылка ведёт прямо к найденному месту (в поддерживающих браузерах)
+    let link = d.url;
+    if (d.where === 'Текст страницы'){
+      const word = d.text.slice(n.map[at]).split(/[\s.,;:!?()«»"]+/)[0];
+      link += '#:~:text=' + encodeURIComponent(word).replace(/-/g, '%2D');
+    }
+    return `<a class="ss-hit" href="${esc(link)}" ${d.url[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>${from ? '…' : ''}${html}${to < d.text.length ? '…' : ''}</a>`;
+  }
+
+  function search(){
+    const words = norm(clean(el('ssInput2').value)).out.split(' ').filter(Boolean);
+    if (!words.length){ el('ssResults').innerHTML = ''; el('ssStatus').textContent = 'Введите слово или фразу.'; return; }
+    const phrase = words.join(' '), found = [];
+    const done = ready && !busy;
+    docs.forEach(d => {
+      d.n = d.n || norm(d.text);
+      const n = d.n, title = norm(d.title).out;
+      if (d.url.includes('&c=') && !el('ssComs').checked) return;
+      if (!words.every(w => n.out.includes(w) || title.includes(w))) return;
+      const hits = [];
+      words.forEach(w => { for (let i = n.out.indexOf(w); i >= 0; i = n.out.indexOf(w, i + w.length)) hits.push(i); });
+      hits.sort((a, b) => a - b);
+      const spots = []; hits.forEach(i => { if (!spots.length || i - spots[spots.length - 1] > 200) spots.push(i); });
+      const score = (title.includes(phrase) ? 1000 : 0) + (n.out.includes(phrase) ? 500 : 0) + hits.length;
+      found.push({d, n, spots, count: hits.length, score});
+    });
+    found.sort((a, b) => b.score - a.score);
+    el('ssMore').hidden = found.length <= limit;
+    el('ssResults').innerHTML = found.slice(0, limit).map(({d, n, spots, count}) => {
+      const s = spots.slice(0, 50).map(i => snippet(d, n, i, words));
+      return `<article class="ss-res"><div class="ss-where">${esc(d.where)} · совпадений: ${count}</div>
+        <h3><a href="${esc(d.url)}" ${d.url[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>${esc(d.title)}</a></h3>
+        ${s.slice(0, 3).join('')}${s.length > 3 ? `<details><summary>Ещё места: ${s.length - 3}</summary>${s.slice(3).join('')}</details>` : ''}</article>`;
+    }).join('');
+    el('ssStatus').textContent = (found.length ? 'Найдено результатов: ' + found.length : done ? 'Ничего не найдено.' : '') +
+      (done ? (failed.length ? ` · Не удалось прочитать файлов: ${failed.length}` : '') : ' · Идёт поиск по страницам…');
+  }
+
+  function open(q){
+    el('ssInput2').value = q;
+    el('ssPage').classList.add('open'); document.body.style.overflow = 'hidden';
+    limit = 100; buildTanakh(); search(); buildIndex(); el('ssInput2').focus();
+  }
+  function close(){ el('ssPage').classList.remove('open'); document.body.style.overflow = ''; }
+  el('ssForm').onsubmit = e => { e.preventDefault(); open(el('ssInput').value); };
+  el('ssForm2').onsubmit = e => { e.preventDefault(); limit = 100; search(); };
+  el('ssMore').onclick = () => { limit += 100; search(); };
+  el('ssComs').onchange = () => { buildTanakh(); search(); };
+  let t; el('ssInput2').oninput = () => { clearTimeout(t); t = setTimeout(search, 250); };
+  el('ssClose').onclick = close;
+  el('ssResults').addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.getAttribute('href')[0] === '#') close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 })();
 </script>
 </body>

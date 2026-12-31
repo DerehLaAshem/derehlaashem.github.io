@@ -119,6 +119,7 @@ let active=new Set(JSON.parse(localStorage.getItem('tanakh-comms')||'[]'));
 const cache={};
 const store={};
 window.TD=(k,o)=>{store[k]=o};
+const startHash=location.hash;
 const getJ=k=>{if(k in cache)return cache[k];return cache[k]=new Promise(res=>{const s=document.createElement('script');s.src=`${DATA}/${k}.js`;
  s.onload=()=>res(store[k]||null);s.onerror=()=>res(null);document.head.append(s)})};
 const loadText=b=>getJ(`text/${b.id}`);
@@ -138,7 +139,12 @@ const toArr=x=>x==null?[]:Array.isArray(x)?x:[x];
   else for(let c=1;c<=b.chapters;c++)secs.push({book:b,label:'Глава '+c,kind:'ch',from:[c,1],to:[c,9999]});}
  buildNav();
  document.querySelectorAll('#nav details').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)return;document.querySelectorAll('#nav details').forEach(o=>{if(o!==d&&!o.contains(d)&&o.open)o.open=false})}));
- const m=location.hash.match(/#(\d+)/);show(m?+m[1]:0,true);
+ const m=location.hash.match(/#(\d+)/);await show(m?+m[1]:0,true);
+ // ссылка из поиска: #раздел&v=глава:стих&c=комментарий
+ const t=m&&location.search===''&&startHash.match(/&v=(\d+):(\d+)(?:&c=([\w-]+))?/);
+ if(t){const d=document.querySelector(`.v[data-ch="${t[1]}"][data-v="${t[2]}"]`);if(d){
+  if(t[3]){active.add(t[3]);buildBar();status();renderIntro();toggle(d)}
+  d.scrollIntoView({block:'center'});d.style.background='rgba(232,198,128,.35)'}}
 })();
 
 function buildNav(){
