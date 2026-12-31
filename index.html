@@ -969,6 +969,39 @@ $('#yr').textContent = new Date().getFullYear();
     if (el('ssComs').checked && !comJob) comJob = start(loadComs());
   }
 
+  // добавляет к ссылке слова поиска для подсветки
+  function withHl(link, q){
+    if (link[0] === '#') return link;
+    const u = new URL(link, location.href);
+    if (u.origin !== location.origin || /\.pdf$/i.test(u.pathname)) return link;
+    if (u.pathname.endsWith('/' + CHUMASH)) u.hash += '&hl=' + encodeURIComponent(q);
+    else u.searchParams.set('hl', q);
+    return u.href;
+  }
+  // открывает результат в новой вкладке и подключает там подсветку
+  el('ssResults').addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a || a.getAttribute('href')[0] === '#') return;
+    const u = new URL(a.href);
+    if (u.origin !== location.origin || /\.pdf$/i.test(u.pathname)) return;
+    const w = window.open(u.href, '_blank');
+    if (!w) return;
+    e.preventDefault();
+    const q = norm(clean(el('ssInput2').value)).out;
+    let tries = 0;
+    const timer = setInterval(() => {
+      try {
+        if (w.closed || ++tries > 300) return clearInterval(timer);
+        if (w.location.pathname !== u.pathname || w.document.readyState !== 'complete') return;
+        clearInterval(timer);
+        const sc = w.document.createElement('script');
+        sc.src = new URL('highlight.js', location.href).href;
+        sc.dataset.q = q; sc.dataset.url = u.href;
+        w.document.body.append(sc);
+      } catch(err){ clearInterval(timer); }
+    }, 200);
+  });
+
   function snippet(d, n, at, words){
     const from = Math.max(0, n.map[at] - 90), to = Math.min(d.text.length, n.map[at] + 140);
     const piece = d.text.slice(from, to), p = norm(piece);
@@ -978,12 +1011,7 @@ $('#yr').textContent = new Date().getFullYear();
     let html = '', last = 0;
     marks.forEach(([a, b]) => { if (a < last) return; html += esc(piece.slice(last, a)) + '<mark>' + esc(piece.slice(a, b)) + '</mark>'; last = b; });
     html += esc(piece.slice(last));
-    // ссылка ведёт прямо к найденному месту (в поддерживающих браузерах)
-    let link = d.url;
-    if (d.where === 'Текст страницы'){
-      const word = d.text.slice(n.map[at]).split(/[\s.,;:!?()«»"]+/)[0];
-      link += '#:~:text=' + encodeURIComponent(word).replace(/-/g, '%2D');
-    }
+    const link = withHl(d.url, words.join(' '));
     return `<a class="ss-hit" href="${esc(link)}" ${d.url[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>${from ? '…' : ''}${html}${to < d.text.length ? '…' : ''}</a>`;
   }
 
@@ -1012,7 +1040,7 @@ $('#yr').textContent = new Date().getFullYear();
     el('ssResults').innerHTML = found.slice(0, limit).map(({d, n, spots, count}) => {
       const s = spots.slice(0, 50).map(i => snippet(d, n, i, words));
       return `<article class="ss-res"><div class="ss-where">${esc(d.where)} · совпадений: ${count}</div>
-        <h3><a href="${esc(d.url)}" ${d.url[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>${esc(d.title)}</a></h3>
+        <h3><a href="${esc(withHl(d.url, words.join(' ')))}" ${d.url[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>${esc(d.title)}</a></h3>
         ${s.slice(0, 3).join('')}${s.length > 3 ? `<details><summary>Ещё места: ${s.length - 3}</summary>${s.slice(3).join('')}</details>` : ''}</article>`;
     }).join('');
     el('ssStatus').textContent = (found.length ? 'Найдено результатов: ' + found.length : done ? 'Ничего не найдено.' : '') +
