@@ -858,6 +858,22 @@ $('#yr').textContent = new Date().getFullYear();
   });
 
   // 2. Полный текст остальных страниц сайта (и страниц, на которые они ссылаются)
+  // Тексты, записанные внутри JavaScript самой страницы
+  function fromScripts(code, url, title){
+    // главы вида const chapters=[{title, body}] — у каждой главы своя ссылка
+    code = code.replace(/(?:const|let|var)\s+chapters\s*=\s*(\[.*\])\s*;?[ \t]*$/m, (all, json) => {
+      let list; try { list = JSON.parse(json); } catch(e){ return all; }
+      list.forEach((c, i) => add(`${title} — ${c.title || 'Глава ' + i}`, `${url}#chapter-${i}`, 'Глава книги', strip(c.body || '')));
+      return '';
+    });
+    // все остальные строки с русским или еврейским текстом
+    const found = code.match(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g) || [];
+    const text = found.map(s => s.slice(1, -1)
+        .replace(/\\u([0-9a-fA-F]{4})/g, (m, x) => String.fromCharCode(parseInt(x, 16)))
+        .replace(/\\[ntr]/g, ' ').replace(/\\(.)/g, '$1'))
+      .filter(s => /[А-Яа-яЁё\u05D0-\u05EA]{2}/.test(s)).map(strip).join(' ');
+    if (clean(text)) add(title, url, 'Текст страницы', text);
+  }
   async function load(url){
     try {
       const r = await fetch(url);
@@ -867,9 +883,12 @@ $('#yr').textContent = new Date().getFullYear();
       const cs = (head.match(/charset=["']?([\w-]+)/i) || [])[1] || 'utf-8';
       const page = new DOMParser().parseFromString(new TextDecoder(cs).decode(buf), 'text/html');
       page.querySelectorAll('a[href]').forEach(a => queue(a.getAttribute('href'), '', url));
+      const code = [...page.querySelectorAll('script:not([src])')].filter(x => !/json/i.test(x.type)).map(x => x.textContent).join('\n');
       page.querySelectorAll('script,style,noscript,template').forEach(x => x.remove());
       page.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,td,br,section').forEach(x => x.after(' '));
-      add(local.get(url) || clean(page.title) || decodeURIComponent(url.split('/').pop()), url, 'Текст страницы', page.body.textContent);
+      const title = local.get(url) || clean(page.title) || decodeURIComponent(url.split('/').pop());
+      add(title, url, 'Текст страницы', page.body.textContent);
+      if (!url.endsWith('/' + CHUMASH)) fromScripts(code, url, title);
     } catch(e){ failed.push(url); }
   }
   let indexing = null, ready = false, limit = 100;
@@ -982,6 +1001,9 @@ $('#yr').textContent = new Date().getFullYear();
       words.forEach(w => { for (let i = n.out.indexOf(w); i >= 0; i = n.out.indexOf(w, i + w.length)) hits.push(i); });
       hits.sort((a, b) => a - b);
       const spots = []; hits.forEach(i => { if (!spots.length || i - spots[spots.length - 1] > 200) spots.push(i); });
+      // точная фраза показывается первой
+      const exact = []; for (let i = n.out.indexOf(phrase); i >= 0; i = n.out.indexOf(phrase, i + phrase.length)) exact.push(i);
+      if (exact.length) spots.splice(0, spots.length, ...exact, ...spots.filter(s => exact.every(e => Math.abs(e - s) > 200)));
       const score = (title.includes(phrase) ? 1000 : 0) + (n.out.includes(phrase) ? 500 : 0) + hits.length;
       found.push({d, n, spots, count: hits.length, score});
     });
